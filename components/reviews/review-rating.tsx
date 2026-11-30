@@ -12,6 +12,17 @@ const STARS = 5;
 //   text is still read out by screen readers
 export type ReviewRatingVariant = "average" | "single" | "compact";
 
+// One line per variant. satisfies makes TypeScript fail if a variant is missing. A post
+// card gets smaller stars, so they match the small text and leave room for the author's
+// name on a phone. The class names are written out in full, so Tailwind finds them.
+const SIZES = {
+  average: { text: "text-sm", star: "size-4" },
+  single: { text: "text-sm", star: "size-4" },
+  compact: { text: "text-xs", star: "size-3" },
+} as const satisfies Record<ReviewRatingVariant, { text: string; star: string }>;
+
+type StarSize = (typeof SIZES)[ReviewRatingVariant]["star"];
+
 export function ReviewRating({
   summary,
   variant = "average",
@@ -21,10 +32,10 @@ export function ReviewRating({
   variant?: ReviewRatingVariant;
   className?: string;
 }) {
-  const textSize = variant === "compact" ? "text-xs" : "text-sm";
+  const sizes = SIZES[variant];
 
   if (summary.count === 0) {
-    return <p className={cn(textSize, "text-muted-foreground", className)}>No reviews yet.</p>;
+    return <p className={cn(sizes.text, "text-muted-foreground", className)}>No reviews yet.</p>;
   }
 
   // F18: rounded to one decimal, the same number the text shows, so the stars and the
@@ -42,10 +53,14 @@ export function ReviewRating({
       <span className="sr-only">{label}</span>
       <span aria-hidden="true" className="inline-flex items-center gap-0.5">
         {Array.from({ length: STARS }, (_, index) => (
-          <PartialStar key={index} fill={Math.min(Math.max(rounded - index, 0), 1)} />
+          <PartialStar
+            key={index}
+            fill={Math.min(Math.max(rounded - index, 0), 1)}
+            size={sizes.star}
+          />
         ))}
       </span>
-      <span aria-hidden="true" className={cn(textSize, "font-medium")}>
+      <span aria-hidden="true" className={cn(sizes.text, "font-medium")}>
         {variant === "compact" ? average : `${average} / ${STARS}`}
       </span>
       {variant === "average" ? (
@@ -59,17 +74,17 @@ export function ReviewRating({
 
 // An empty star with a filled one on top, cut to the share of the star that is filled,
 // so 4.5 shows four and a half stars and 4.3 a little less.
-function PartialStar({ fill }: { fill: number }) {
+function PartialStar({ fill, size }: { fill: number; size: StarSize }) {
   return (
-    <span className="relative inline-block size-4">
-      <Star className="absolute inset-0 size-4 text-muted-foreground" />
+    <span className={cn("relative inline-block", size)}>
+      <Star className={cn("absolute inset-0 text-muted-foreground", size)} />
       {fill > 0 ? (
         <span
           data-fill={fill}
           className="absolute inset-y-0 left-0 overflow-hidden"
           style={{ width: `${fill * 100}%` }}
         >
-          <Star className="size-4 fill-current text-primary" />
+          <Star className={cn("fill-current text-primary", size)} />
         </span>
       ) : null}
     </span>
