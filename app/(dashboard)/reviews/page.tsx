@@ -47,7 +47,7 @@ export default async function ReviewsPage() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <ReviewRating summary={{ average: review.score, count: 1 }} />
+                  <ReviewRating summary={{ average: review.score, count: 1 }} single />
                 </CardContent>
               </Card>
             </li>
