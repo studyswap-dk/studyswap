@@ -126,9 +126,11 @@ export function DashboardNavigation({ isModerator }: { isModerator: boolean }) {
         size="sm"
         aria-label="Create post"
         aria-current={pathname === NEW_POST_PATH ? "page" : undefined}
-        className="gap-1.5 px-2.5 sm:px-3 md:hidden"
+        className="gap-1.5 px-2 sm:px-3 md:hidden"
       >
-        <Plus data-icon="inline-start" aria-hidden="true" />
+        {/* No data-icon here: it gives the button less padding on the left, which centres
+            icon and text, but leaves the icon off centre below sm, where the text is hidden. */}
+        <Plus aria-hidden="true" />
         <span className="hidden sm:inline">Create post</span>
       </Button>
 
