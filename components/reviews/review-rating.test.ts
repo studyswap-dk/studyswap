@@ -2,10 +2,12 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { ReviewRating } from "./review-rating";
+import { ReviewRating, type ReviewRatingVariant } from "./review-rating";
 
-function render(average: number, count: number, single = false) {
-  return renderToStaticMarkup(createElement(ReviewRating, { summary: { average, count }, single }));
+function render(average: number, count: number, variant?: ReviewRatingVariant) {
+  return renderToStaticMarkup(
+    createElement(ReviewRating, { summary: { average, count }, variant }),
+  );
 }
 
 function fills(html: string) {
@@ -18,7 +20,7 @@ describe("ReviewRating", () => {
 
     expect(html).toContain("4.5 / 5");
     expect(html).toContain("(2 reviews)");
-    expect(html).toContain('aria-label="4.5 out of 5 stars from 2 reviews"');
+    expect(html).toContain(">4.5 out of 5 stars from 2 reviews<");
   });
 
   it("F18: a student without reviews says so instead of showing zero stars", () => {
@@ -48,10 +50,27 @@ describe("ReviewRating", () => {
   });
 
   it("F17: a single review's own score is shown without how many reviews it is from", () => {
-    const html = render(4, 1, true);
+    const html = render(4, 1, "single");
 
     expect(html).toContain("4 / 5");
     expect(html).not.toContain("review)");
-    expect(html).toContain('aria-label="4 out of 5 stars"');
+    expect(html).toContain(">4 out of 5 stars<");
+  });
+
+  it("F18: the compact rating on a post card shows the stars and the average only", () => {
+    const html = render(4.5, 2, "compact");
+
+    expect(html).toContain(">4.5<");
+    expect(html).not.toContain("/ 5");
+    expect(html).not.toContain("(2 reviews)");
+    expect(html).toContain(">4.5 out of 5 stars from 2 reviews<");
+    expect(fills(html)).toEqual([1, 1, 1, 1, 0.5]);
+  });
+
+  it("F18: the compact rating says when a student has no reviews yet", () => {
+    const html = render(0, 0, "compact");
+
+    expect(html).toContain("No reviews yet.");
+    expect(html).toContain("text-xs");
   });
 });

@@ -5,19 +5,26 @@ import type { ReviewSummary } from "@/lib/reviews";
 
 const STARS = 5;
 
-// F17, F18: an average over several reviews, or a single score when single is set. A
-// single score is one review's own, so it is shown as "4 / 5" without "(1 review)".
+// F17, F18: how a rating is shown.
+// - average: an average over a student's reviews, "4.5 / 5 (2 reviews)"
+// - single: one review's own score, "4 / 5", because "(1 review)" says nothing there
+// - compact: the stars and "4.5" only, for a post card where space is short. The full
+//   text is still read out by screen readers
+export type ReviewRatingVariant = "average" | "single" | "compact";
+
 export function ReviewRating({
   summary,
-  single = false,
+  variant = "average",
   className,
 }: {
   summary: ReviewSummary;
-  single?: boolean;
+  variant?: ReviewRatingVariant;
   className?: string;
 }) {
+  const textSize = variant === "compact" ? "text-xs" : "text-sm";
+
   if (summary.count === 0) {
-    return <p className={cn("text-sm text-muted-foreground", className)}>No reviews yet.</p>;
+    return <p className={cn(textSize, "text-muted-foreground", className)}>No reviews yet.</p>;
   }
 
   // F18: rounded to one decimal, the same number the text shows, so the stars and the
@@ -26,20 +33,26 @@ export function ReviewRating({
   const average = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
   const reviews = `${summary.count} ${summary.count === 1 ? "review" : "reviews"}`;
 
+  const label = `${average} out of ${STARS} stars${variant === "single" ? "" : ` from ${reviews}`}`;
+
+  // Screen readers read the label once. The stars and numbers are for the eye only, so
+  // they are not read one by one, and the compact card still says how many reviews.
   return (
-    <div
-      aria-label={`${average} out of ${STARS} stars${single ? "" : ` from ${reviews}`}`}
-      className={cn("flex items-center gap-1.5", className)}
-    >
+    <div className={cn("flex items-center gap-1.5", className)}>
+      <span className="sr-only">{label}</span>
       <span aria-hidden="true" className="inline-flex items-center gap-0.5">
         {Array.from({ length: STARS }, (_, index) => (
           <PartialStar key={index} fill={Math.min(Math.max(rounded - index, 0), 1)} />
         ))}
       </span>
-      <span className="text-sm font-medium">
-        {average} / {STARS}
+      <span aria-hidden="true" className={cn(textSize, "font-medium")}>
+        {variant === "compact" ? average : `${average} / ${STARS}`}
       </span>
-      {single ? null : <span className="text-sm text-muted-foreground">({reviews})</span>}
+      {variant === "average" ? (
+        <span aria-hidden="true" className="text-sm text-muted-foreground">
+          ({reviews})
+        </span>
+      ) : null}
     </div>
   );
 }

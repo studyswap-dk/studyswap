@@ -24,6 +24,7 @@ import {
 import { requireStudent } from "@/lib/current-user";
 import { slicePage } from "@/lib/pagination";
 import type { PostSearch, PostSort } from "@/lib/post-search";
+import { getReviewSummaries, type ReviewSummary } from "@/lib/reviews";
 
 export const POSTS_PER_PAGE = 8;
 
@@ -43,9 +44,13 @@ export type Post = {
   // F10: how many students have written to the author about the post. Only set on the
   // signed-in student's own posts.
   conversationCount: number | null;
+  // F18: the author's average rating, so a student can see who they would make an
+  // agreement with before opening the post. Only set on other students' posts, the
+  // opposite of conversationCount, so a card shows one of them.
+  authorRating: ReviewSummary | null;
 };
 
-export type PostDetail = Omit<Post, "conversationCount" | "tags"> & {
+export type PostDetail = Omit<Post, "conversationCount" | "authorRating" | "tags"> & {
   authorId: string;
   status: (typeof postStatus.enumValues)[number];
 };
@@ -144,13 +149,18 @@ export async function getPosts({
       }
     }
 
+    // One query for all the other authors on the page, not one per card.
+    const isOwn = (authorId: string) => canSeeConversationsOnPost({ authorId }, user.id);
+    const ratings = await getReviewSummaries(
+      rows.filter(({ authorId }) => !isOwn(authorId)).map(({ authorId }) => authorId),
+    );
+
     return {
       items: rows.map(({ authorId, conversationCount, ...item }) => ({
         ...item,
         tags: tagsByPost.get(item.id) ?? [],
-        conversationCount: canSeeConversationsOnPost({ authorId }, user.id)
-          ? conversationCount
-          : null,
+        conversationCount: isOwn(authorId) ? conversationCount : null,
+        authorRating: isOwn(authorId) ? null : (ratings.get(authorId) ?? { average: 0, count: 0 }),
       })) as Post[],
       tagOptions,
       total,
