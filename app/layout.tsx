@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist } from "next/font/google";
 import "./globals.css";
 
 import { TextsProvider } from "@/components/texts/texts-provider";
@@ -7,11 +7,6 @@ import { DEFAULT_LOCALE, getTexts } from "@/lib/texts";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
   subsets: ["latin"],
 });
 
@@ -24,10 +19,7 @@ export const metadata: Metadata = {
 // locale chosen in this layout, see lib/texts/index.ts.
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang={DEFAULT_LOCALE}
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
+    <html lang={DEFAULT_LOCALE} className={`${geistSans.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <TextsProvider texts={getTexts(DEFAULT_LOCALE)}>{children}</TextsProvider>
       </body>
