@@ -11,6 +11,11 @@ import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp
 
 import { loginAction } from "./actions";
 
+// The one-time code from Neon Auth has six digits. Below sm the boxes are smaller, so all
+// six fit on a 360 px phone: 6 x 40 px plus 5 x 6 px is 270 px, inside the card.
+const CODE_LENGTH = 6;
+const CODE_SLOTS = Array.from({ length: CODE_LENGTH }, (_, index) => index);
+
 export function LoginForm() {
   const [state, action, pending] = useActionState(loginAction, { step: "email" });
   const texts = useTexts().login;
@@ -77,19 +82,20 @@ export function LoginForm() {
               <InputOTP
                 id="login-code"
                 name="code"
-                maxLength={6}
+                maxLength={CODE_LENGTH}
                 pattern={REGEXP_ONLY_DIGITS}
                 autoComplete="one-time-code"
                 required
                 containerClassName="w-full justify-center"
               >
-                <InputOTPGroup className="gap-2">
-                  <InputOTPSlot index={0} className="size-11 rounded-lg border text-base" />
-                  <InputOTPSlot index={1} className="size-11 rounded-lg border text-base" />
-                  <InputOTPSlot index={2} className="size-11 rounded-lg border text-base" />
-                  <InputOTPSlot index={3} className="size-11 rounded-lg border text-base" />
-                  <InputOTPSlot index={4} className="size-11 rounded-lg border text-base" />
-                  <InputOTPSlot index={5} className="size-11 rounded-lg border text-base" />
+                <InputOTPGroup className="gap-1.5 sm:gap-2">
+                  {CODE_SLOTS.map((index) => (
+                    <InputOTPSlot
+                      key={index}
+                      index={index}
+                      className="size-10 rounded-lg border text-base sm:size-11"
+                    />
+                  ))}
                 </InputOTPGroup>
               </InputOTP>
               {state.error ? (

@@ -45,7 +45,7 @@ export function ProfileMenu({ user }: { user: CurrentUserProfile | null }) {
           {user?.image ? <AvatarImage src={user.image} alt="" /> : null}
           <AvatarFallback>{initials(user?.name ?? "")}</AvatarFallback>
         </Avatar>
-        <span className="hidden max-w-36 flex-col sm:flex">
+        <span className="hidden max-w-36 flex-col text-left sm:flex">
           <span className="truncate text-sm font-medium">{name}</span>
           <span className="truncate text-xs text-muted-foreground">Programme: {programme}</span>
         </span>

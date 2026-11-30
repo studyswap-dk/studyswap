@@ -60,7 +60,7 @@ export function PostsList({ posts, search }: PostsListProps) {
         </p>
       </div>
 
-      <ul className="grid gap-4 md:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {items.map((post) => (
           <li key={post.id}>
             {/* The title is the link, and it covers the whole card, so the card is one
