@@ -150,9 +150,11 @@ export function DashboardNavigation({ isModerator }: { isModerator: boolean }) {
         >
           <Menu aria-hidden="true" />
         </SheetTrigger>
+        {/* The whole screen on a phone, a panel from the left from md, where the full menu
+            is not shown until xl, so a laptop or a tall screen does not get a white page. */}
         <SheetContent
           side="left"
-          className="gap-0 border-r-0 p-0 data-[side=left]:w-screen data-[side=left]:sm:max-w-none"
+          className="gap-0 border-r-0 p-0 data-[side=left]:w-screen data-[side=left]:sm:max-w-none data-[side=left]:md:max-w-sm"
         >
           <SheetHeader className="border-b p-5 pr-16">
             <SheetTitle className="sr-only">Navigation</SheetTitle>
