@@ -101,8 +101,11 @@ export function DashboardNavigation({ isModerator }: { isModerator: boolean }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   return (
-    <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5 md:justify-center">
-      <nav aria-label="Dashboard" className="hidden items-center gap-1 sm:gap-1.5 md:flex">
+    // The full menu needs about 840 px with Moderation, and with the logo and the profile
+    // menu the header needs about 1270 px. Below xl (1280 px) the pages are in the sheet,
+    // so the menu does not overlap the logo on a laptop at 125 % or a projector at 1024 px.
+    <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5 xl:justify-center">
+      <nav aria-label="Dashboard" className="hidden items-center gap-1 xl:flex">
         {items.map((item) => (
           <NavigationLink key={item.href} {...item} pathname={pathname} />
         ))}
@@ -126,7 +129,7 @@ export function DashboardNavigation({ isModerator }: { isModerator: boolean }) {
         size="sm"
         aria-label="Create post"
         aria-current={pathname === NEW_POST_PATH ? "page" : undefined}
-        className="gap-1.5 px-2 sm:px-3 md:hidden"
+        className="gap-1.5 px-2 sm:px-3 xl:hidden"
       >
         {/* No data-icon here: it gives the button less padding on the left, which centres
             icon and text, but leaves the icon off centre below sm, where the text is hidden. */}
@@ -141,7 +144,7 @@ export function DashboardNavigation({ isModerator }: { isModerator: boolean }) {
               variant="ghost"
               size="icon"
               aria-label="Open navigation menu"
-              className="md:hidden"
+              className="xl:hidden"
             />
           }
         >
