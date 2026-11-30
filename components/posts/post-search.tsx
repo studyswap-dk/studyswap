@@ -96,7 +96,7 @@ export function PostSearch({ search, tagOptions }: PostSearchProps) {
                         key={tag.id}
                         type="button"
                         size="sm"
-                        variant={selected ? "secondary" : "outline"}
+                        variant={selected ? "default" : "outline"}
                         aria-pressed={selected}
                         disabled={full}
                         onClick={() => toggleTag(tag.id)}
