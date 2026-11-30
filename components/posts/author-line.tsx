@@ -19,7 +19,7 @@ export function AuthorLine({
   const found = findProgramme(programme);
 
   return (
-    <div className={cn("flex items-center gap-2 text-sm", className)}>
+    <div className={cn("flex min-w-0 items-center gap-2 text-sm", className)}>
       <Avatar className="size-8">
         <AvatarFallback>{initials(name)}</AvatarFallback>
       </Avatar>

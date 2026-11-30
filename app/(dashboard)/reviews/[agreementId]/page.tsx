@@ -42,7 +42,7 @@ export default async function ReviewPage({ params }: ReviewPageProps) {
             <ReviewForm agreementId={agreementId} revieweeName={data.revieweeName} />
           ) : (
             <div className="flex flex-col gap-4">
-              <ReviewRating summary={{ average: data.existingScore, count: 1 }} />
+              <ReviewRating summary={{ average: data.existingScore, count: 1 }} variant="single" />
               <Link
                 href="/agreements"
                 className={cn(buttonVariants({ variant: "outline" }), "w-fit")}

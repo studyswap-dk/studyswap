@@ -8,6 +8,7 @@ import { Empty, EmptyDescription, EmptyTitle } from "@/components/ui/empty";
 import { cn } from "@/lib/utils";
 import { AuthorLine } from "@/components/posts/author-line";
 import { PostTypeBadge } from "@/components/posts/post-type-badge";
+import { ReviewRating } from "@/components/reviews/review-rating";
 import { formatDate } from "@/lib/dates";
 import { pageWindow } from "@/lib/pagination";
 import type { PostSearch } from "@/lib/post-search";
@@ -60,7 +61,7 @@ export function PostsList({ posts, search }: PostsListProps) {
         </p>
       </div>
 
-      <ul className="grid gap-4 md:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {items.map((post) => (
           <li key={post.id}>
             {/* The title is the link, and it covers the whole card, so the card is one
@@ -100,12 +101,20 @@ export function PostsList({ posts, search }: PostsListProps) {
                 ) : null}
                 <div className="mt-auto flex items-end justify-between gap-3 border-t pt-4">
                   <AuthorLine name={post.authorName} programme={post.authorProgramme} />
+                  {/* F10 on the student's own posts, F18 on everyone else's. Never both, so
+                      the bottom of every card is one line high. */}
                   {post.conversationCount !== null ? (
                     <Badge variant="secondary" className="shrink-0">
                       {post.conversationCount === 1
                         ? "1 conversation"
                         : `${post.conversationCount} conversations`}
                     </Badge>
+                  ) : post.authorRating ? (
+                    <ReviewRating
+                      summary={post.authorRating}
+                      variant="compact"
+                      className="shrink-0"
+                    />
                   ) : null}
                 </div>
               </CardContent>
