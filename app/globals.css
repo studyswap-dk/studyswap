@@ -66,8 +66,8 @@
   --destructive: oklch(0.577 0.245 27.325);
   /* Darker than shadcn's 0.922, so cards, fields and tags keep their edge on a projector
      in a bright room (Michel, supervisor meeting 10). */
-  --border: oklch(0.82 0 0);
-  --input: oklch(0.82 0 0);
+  --border: oklch(0.87 0 0);
+  --input: oklch(0.87 0 0);
   --ring: oklch(0.708 0 0);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
