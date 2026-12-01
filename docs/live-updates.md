@@ -29,6 +29,10 @@ A new page where the other student can change what is shown gets `<LiveUpdates /
 
 Every refresh renders the whole route on the server again, including the navigation, so each open tab makes a few queries to Neon every 5 seconds. That is the price of not having Realtime yet.
 
+`/agreements` calls `settleOverdueAgreements()` before it reads the list, because agreements expire and release their points when the data is read, not in a background job. A refresh calls it too. When nothing is overdue, it is one `SELECT` and writes nothing. When something is, it reads each agreement again under lock in `runAgreementAction()`, so the two parties' tabs can refresh at the same moment without settling it twice, see the test in `lib/agreements.integration.test.ts` where the helper and the receiver settle at once.
+
+A page that could not load its data shows that it is unavailable. The next refresh tries again, so the page comes back by itself when the database answers, for example after it has slept.
+
 ## Neon Realtime
 
 `useLiveUpdates()` is the only place that decides how changes arrive. Neon Realtime, which is in beta, is not used yet: nothing reads `NEON_REALTIME_URL` or `NEON_REALTIME_SECRET`, so setting them changes nothing today. The plan is that the server sends a signal without any content when something is saved, and the hook calls `router.refresh()` on it instead of every 5 seconds, so the data are still read through the same checks. The Neon integration in Vercel does not set the variables, so they must then be set by hand, for Production and for Preview on the Git branch `dev` only, never for all previews, because each preview has its own Neon branch. Previews without them go on asking every 5 seconds.

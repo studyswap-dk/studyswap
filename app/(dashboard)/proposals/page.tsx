@@ -2,6 +2,7 @@ import { Inbox, Send } from "lucide-react";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 
+import { LiveUpdates } from "@/components/live-updates/live-updates";
 import { PageHeader } from "@/components/page-header";
 import { ProposalCard } from "@/components/proposals/proposal-card";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -64,6 +65,9 @@ export default async function ProposalsPage() {
 
   return (
     <div className="flex flex-col gap-8">
+      {/* NF5.1: a new proposal on the student's posts, and the author's answer to the
+          student's own, show without reloading. */}
+      <LiveUpdates />
       <PageHeader
         eyebrow="Proposals"
         title="Proposals"
