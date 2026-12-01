@@ -45,16 +45,12 @@ describe("PostsList", () => {
   it("F9: the student's own post links to /proposals when proposals wait for an answer", () => {
     const html = render({ ...base, conversationCount: 3, pendingProposalCount: 2 });
 
-    expect(html).toMatch(/<a [^>]*href="\/proposals"[^>]*>2 proposals waiting<\/a>/);
+    expect(html).toMatch(
+      /<a [^>]*href="\/proposals"[^>]*>2 waiting<span class="sr-only"> for your answer<\/span><\/a>/,
+    );
     // Above the title's link, which covers the card, so a click reaches it.
     expect(html).toMatch(/<a class="[^"]*relative z-10[^"]*" href="\/proposals"/);
     expect(html).toContain("3 conversations");
-  });
-
-  it("F9: says proposal in the singular when one waits", () => {
-    expect(render({ ...base, conversationCount: 1, pendingProposalCount: 1 })).toContain(
-      "1 proposal waiting",
-    );
   });
 
   it("F9: the student's own post shows no link when nothing waits", () => {

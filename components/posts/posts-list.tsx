@@ -65,15 +65,36 @@ export function PostsList({ posts, search }: PostsListProps) {
         {items.map((post) => (
           <li key={post.id}>
             {/* The title is the link, and it covers the whole card, so the card can be
-                clicked anywhere. On the student's own posts the badge for waiting
+                clicked anywhere. On the student's own posts the badge for pending
                 proposals is a second link, lifted above the title's cover. */}
             <Card className="relative h-full gap-5 transition-shadow focus-within:ring-3 focus-within:ring-ring/40 hover:shadow-md">
               <CardHeader className="gap-3">
-                <div className="flex items-center justify-between gap-3">
-                  <PostTypeBadge type={post.type} />
+                {/* F9: on the student's own posts, the proposals that wait for their
+                    answer stand beside the type, in the top line with the card's status,
+                    so the bottom line and the height of the card stay the same. It fits on
+                    a 360 px phone. On a 320 px phone the date wraps to a line of its own
+                    on the right instead of running off the card. */}
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                  <div className="flex items-center gap-2">
+                    <PostTypeBadge type={post.type} />
+                    {post.pendingProposalCount ? (
+                      <Link
+                        href="/proposals"
+                        className={cn(
+                          badgeVariants(),
+                          "relative z-10 outline-none hover:bg-primary/90 focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                        )}
+                      >
+                        {/* Short, so the type, this and the date fit on one line on a
+                            phone. A screen reader hears the rest. */}
+                        {post.pendingProposalCount} waiting
+                        <span className="sr-only"> for your answer</span>
+                      </Link>
+                    ) : null}
+                  </div>
                   <time
                     dateTime={post.createdAt.toISOString()}
-                    className="text-xs text-muted-foreground"
+                    className="ml-auto shrink-0 text-xs text-muted-foreground"
                   >
                     {formatDate(post.createdAt)}
                   </time>
@@ -102,30 +123,14 @@ export function PostsList({ posts, search }: PostsListProps) {
                 ) : null}
                 <div className="mt-auto flex items-end justify-between gap-3 border-t pt-4">
                   <AuthorLine name={post.authorName} programme={post.authorProgramme} />
-                  {/* F9 and F10 on the student's own posts, F18 on everyone else's. Never
-                      both. The two badges on an own post are stacked, so they take no more
-                      width than one, and the author's name keeps its room on a phone. */}
+                  {/* F10 on the student's own posts, F18 on everyone else's. Never both, so
+                      the bottom of every card is one line high. */}
                   {post.conversationCount !== null ? (
-                    <div className="flex shrink-0 flex-col items-end gap-1">
-                      {post.pendingProposalCount ? (
-                        <Link
-                          href="/proposals"
-                          className={cn(
-                            badgeVariants(),
-                            "relative z-10 outline-none hover:bg-primary/90 focus-visible:ring-[3px] focus-visible:ring-ring/50",
-                          )}
-                        >
-                          {post.pendingProposalCount === 1
-                            ? "1 proposal waiting"
-                            : `${post.pendingProposalCount} proposals waiting`}
-                        </Link>
-                      ) : null}
-                      <Badge variant="secondary">
-                        {post.conversationCount === 1
-                          ? "1 conversation"
-                          : `${post.conversationCount} conversations`}
-                      </Badge>
-                    </div>
+                    <Badge variant="secondary" className="shrink-0">
+                      {post.conversationCount === 1
+                        ? "1 conversation"
+                        : `${post.conversationCount} conversations`}
+                    </Badge>
                   ) : post.authorRating ? (
                     <ReviewRating
                       summary={post.authorRating}
