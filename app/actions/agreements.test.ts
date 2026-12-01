@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { REASON_MAX_LENGTH } from "@/domain/report";
 import type { runAgreementAction } from "@/lib/agreements";
 import type { CurrentUser, requireStudent } from "@/lib/current-user";
+import type { sendHelpGivenMail } from "@/lib/mail/help-given";
 
 import {
   cancelAgreement,
@@ -28,10 +29,16 @@ const mocks = vi.hoisted(() => ({
   requireStudent: vi.fn<typeof requireStudent>(),
   runAgreementAction: vi.fn<typeof runAgreementAction>(),
   revalidatePath: vi.fn<(path: string, type?: "layout" | "page") => void>(),
+  after: vi.fn<(task: () => Promise<void>) => void>(),
+  sendHelpGivenMail: vi.fn<typeof sendHelpGivenMail>(),
 }));
 vi.mock("@/lib/current-user", () => ({ requireStudent: mocks.requireStudent }));
 vi.mock("@/lib/agreements", () => ({ runAgreementAction: mocks.runAgreementAction }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
+// after() runs its task once the response is sent. The test keeps the task and runs it
+// itself, so it can see that the mail waits for the response.
+vi.mock("next/server", () => ({ after: mocks.after }));
+vi.mock("@/lib/mail/help-given", () => ({ sendHelpGivenMail: mocks.sendHelpGivenMail }));
 // redirect() ends the action by throwing in Next.js. The test sees where it would go.
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
@@ -171,6 +178,63 @@ describe.each([
     mocks.runAgreementAction.mockResolvedValueOnce(ALLOWED);
 
     await expect(action(AGREEMENT_ID)).resolves.toEqual({ ok: true });
+  });
+});
+
+// The task markAgreementDone handed to after().
+function scheduledTask() {
+  expect(mocks.after).toHaveBeenCalledOnce();
+  return mocks.after.mock.calls[0][0];
+}
+
+describe("markAgreementDone and the mail", () => {
+  it("NF5.2: mails the receiver after the response, not before", async () => {
+    mocks.runAgreementAction.mockResolvedValueOnce(ALLOWED);
+    mocks.sendHelpGivenMail.mockResolvedValueOnce({ ok: true, id: "email-id" });
+
+    await expect(markAgreementDone(AGREEMENT_ID)).resolves.toEqual({ ok: true });
+    expect(mocks.sendHelpGivenMail).not.toHaveBeenCalled();
+
+    await scheduledTask()();
+    expect(mocks.sendHelpGivenMail).toHaveBeenCalledWith(AGREEMENT_ID);
+  });
+
+  it("NF5.2: sends no mail when the help could not be marked as given", async () => {
+    mocks.runAgreementAction.mockResolvedValueOnce({ ok: false, code: "alreadyMarkedDone" });
+
+    await markAgreementDone(AGREEMENT_ID);
+
+    expect(mocks.after).not.toHaveBeenCalled();
+  });
+
+  it("NF5.2: sends no mail when the database cannot be reached", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.runAgreementAction.mockRejectedValueOnce(new Error("connection refused"));
+
+    await markAgreementDone(AGREEMENT_ID);
+
+    expect(mocks.after).not.toHaveBeenCalled();
+  });
+
+  it("NF5.2: a mail that fails is logged and changes nothing the helper sees", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.runAgreementAction.mockResolvedValueOnce(ALLOWED);
+    mocks.sendHelpGivenMail.mockRejectedValueOnce(new Error("database gone"));
+
+    await expect(markAgreementDone(AGREEMENT_ID)).resolves.toEqual({ ok: true });
+    await expect(scheduledTask()()).resolves.toBeUndefined();
+    expect(console.error).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["confirmAgreement", confirmAgreement],
+    ["cancelAgreement", cancelAgreement],
+  ] as const)("NF5.2: %s sends no mail", async (_name, action) => {
+    mocks.runAgreementAction.mockResolvedValueOnce(ALLOWED);
+
+    await action(AGREEMENT_ID).catch(() => {});
+
+    expect(mocks.after).not.toHaveBeenCalled();
   });
 });
 

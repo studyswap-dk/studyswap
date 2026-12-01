@@ -2,12 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 
 import type { Action } from "@/domain/agreement";
 import { type ReasonError, validateReason } from "@/domain/report";
 import { type AgreementActionRefusal, runAgreementAction } from "@/lib/agreements";
 import { requireStudent } from "@/lib/current-user";
 import { isUuid } from "@/lib/ids";
+import { sendHelpGivenMail } from "@/lib/mail/help-given";
 
 // NF1: a code, not a text. AgreementActions writes the text the student reads.
 export type AgreementActionResult =
@@ -54,7 +56,21 @@ export async function cancelAgreement(agreementId: unknown) {
 // F13: the helper reports that the help was given. The points are released when the
 // receiver confirms, or automatically 24 hours later.
 export async function markAgreementDone(agreementId: unknown) {
-  return act(agreementId, { kind: "markDone" });
+  const result = await act(agreementId, { kind: "markDone" });
+  // NF5.2: the receiver gets a mail, so they can confirm or dispute in time (F15). It is
+  // sent after the response, so the helper does not wait for Resend, and a mail that
+  // fails changes nothing the helper sees. markDone succeeds only once per agreement, so
+  // there is one mail. See docs/mail.md.
+  if (result.ok && isUuid(agreementId)) {
+    after(async () => {
+      try {
+        await sendHelpGivenMail(agreementId);
+      } catch (error) {
+        console.error("The mail about the help being given could not be sent:", error);
+      }
+    });
+  }
+  return result;
 }
 
 // NF1: a code, not a text.
