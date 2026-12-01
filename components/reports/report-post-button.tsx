@@ -6,7 +6,7 @@ import { useId, useState, useTransition } from "react";
 import { reportPost, type ReportPostResult } from "@/app/actions/reports";
 import { useTexts } from "@/components/texts/texts-provider";
 import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldLabel, fieldIds } from "@/components/ui/field";
 import {
   Sheet,
   SheetContent,
@@ -49,6 +49,8 @@ export function ReportPostButton({
   const [isPending, startTransition] = useTransition();
   const texts = useTexts().report;
   const reasonId = useId();
+  // The character count is always shown, and the error under it when there is one.
+  const reasonIds = fieldIds(reasonId, { error: result?.ok === false, description: true });
   const reported = alreadyReported || result?.ok === true;
   const message = result === null ? null : reportResultText(texts, result);
 
@@ -115,13 +117,16 @@ export function ReportPostButton({
                 value={reason}
                 maxLength={REASON_MAX_LENGTH}
                 aria-invalid={result?.ok === false || undefined}
+                aria-describedby={reasonIds.describedBy}
                 placeholder="For example: the post asks someone to write an assignment for them."
                 onChange={(event) => setReason(event.target.value)}
               />
-              <FieldDescription>
+              <FieldDescription id={reasonIds.descriptionId}>
                 {reason.trim().length}/{REASON_MAX_LENGTH} characters
               </FieldDescription>
-              {result?.ok === false ? <FieldError>{message}</FieldError> : null}
+              {result?.ok === false ? (
+                <FieldError id={reasonIds.errorId}>{message}</FieldError>
+              ) : null}
             </Field>
           </div>
           <SheetFooter className="mt-auto">

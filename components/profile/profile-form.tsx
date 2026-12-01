@@ -5,7 +5,14 @@ import { useActionState } from "react";
 import { saveProfile, type SaveProfileState } from "@/app/actions/profile";
 import { useTexts } from "@/components/texts/texts-provider";
 import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  fieldIds,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Combobox,
@@ -65,6 +72,16 @@ export function ProfileForm({
     name,
   } satisfies SaveProfileState);
 
+  // Each field shows either its error or its description.
+  const nameIds = fieldIds("profile-name", {
+    error: Boolean(state.errors.name),
+    description: !state.errors.name,
+  });
+  const programmeIds = fieldIds("profile-programme", {
+    error: Boolean(state.errors.programme),
+    description: !state.errors.programme,
+  });
+
   return (
     <form action={formAction} className="flex flex-col gap-6">
       <FieldGroup>
@@ -80,14 +97,15 @@ export function ProfileForm({
             minLength={NAME_MIN_LENGTH}
             maxLength={NAME_MAX_LENGTH}
             aria-invalid={state.errors.name ? true : undefined}
+            aria-describedby={nameIds.describedBy}
             required
           />
           {state.errors.name ? (
-            <FieldError>
+            <FieldError id={nameIds.errorId}>
               {fill(texts.name[state.errors.name], { min: NAME_MIN_LENGTH, max: NAME_MAX_LENGTH })}
             </FieldError>
           ) : (
-            <FieldDescription>
+            <FieldDescription id={nameIds.descriptionId}>
               Other students see your name and programme on your posts.
             </FieldDescription>
           )}
@@ -109,6 +127,7 @@ export function ProfileForm({
               id="profile-programme"
               placeholder="Type to search, e.g. Datalogi"
               aria-invalid={state.errors.programme ? true : undefined}
+              aria-describedby={programmeIds.describedBy}
               className="w-full"
             />
             <ComboboxContent>
@@ -129,9 +148,11 @@ export function ProfileForm({
             </ComboboxContent>
           </Combobox>
           {state.errors.programme ? (
-            <FieldError>{texts.programme[state.errors.programme]}</FieldError>
+            <FieldError id={programmeIds.errorId}>
+              {texts.programme[state.errors.programme]}
+            </FieldError>
           ) : (
-            <FieldDescription>
+            <FieldDescription id={programmeIds.descriptionId}>
               Your programme at Aarhus University. Choose {otherLabel} if it is not on the list.
             </FieldDescription>
           )}
