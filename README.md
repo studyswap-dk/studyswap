@@ -80,6 +80,7 @@ Hver udvikler har sin egen database-branch i Neon, så ingen roder i hinandens d
 2. Connect på din branch, database `studyswap`. Læg forbindelsesstrengen med pooling i `DATABASE_URL` og uden pooling i `DATABASE_URL_UNPOOLED` i en fil `.env.local` i roden af projektet
 3. Kør `pnpm run db:migrate`
 4. Til login, i samme fil: `NEON_AUTH_BASE_URL` fra din egen branch i Neon, og en `NEON_AUTH_COOKIE_SECRET`, som du selv laver med `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`. Din secret bruges kun lokalt og deles ikke. Previews og produktion har deres egne værdier i Vercel, som du ikke skal kopiere eller røre. Uden de to variabler virker login ikke, og siderne under `/posts` fejler. Se [Login og autentificering](docs/login-and-authentication.md)
+5. Mail: lad `RESEND_API_KEY` og `APP_URL` være tomme. Så sender appen ingen mail lokalt, men skriver én linje i loggen om det. Mailen testes på `dev.studyswap.dk`, se [Mail](docs/mail.md)
 
 `.env.local` kommer aldrig med i git. Giv nye migrationer et navn: `pnpm run db:generate --name create_post`.
 
@@ -149,6 +150,7 @@ Første gang, efter `pnpm install` og `gh auth login`:
 - [Login og autentificering](docs/login-and-authentication.md)
 - [Samtaler](docs/chat.md)
 - [Opdatering uden genindlæsning](docs/live-updates.md)
+- [Mail](docs/mail.md)
 - [Next.js](https://nextjs.org/docs)
 - [Vercel](https://vercel.com/docs)
 - [Neon](https://neon.com/docs)

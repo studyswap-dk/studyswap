@@ -87,7 +87,7 @@ Neon Auth is configured per Neon branch, in the Neon Console under the branch's 
 | Sign-up with Email | Off | It is password sign-up. Sign-in with a code does not use it |
 | Sign-in with Email | Off | It is password sign-in |
 | Allow Localhost | On for development branches | Needed to sign in from `localhost` |
-| Email provider | Custom SMTP: `smtp.resend.com`, port `465`, username `resend`, a Resend API key as password, sender `noreply@due.studyswap.dk`, name `StudySwap` | Codes come from StudySwap's own domain |
+| Email provider | Custom SMTP: `smtp.resend.com`, port `465`, username `resend`, the Resend API key `neon-auth-smtp` as password, sender `noreply@due.studyswap.dk`, name `StudySwap` | Codes come from StudySwap's own domain. The app's own mail has a key of its own, see [Mail](mail.md) |
 | Webhooks | `user.before_create` to the branch's own deployment | See [Rejecting non-student signups](#rejecting-non-student-signups) |
 
 Sign-in and sign-up with a code have no setting of their own in the console. They work with both email settings switched off. The Verification method under Sign-up with Email only applies to password sign-up, so it disappears when Sign-up with Email is off, without affecting sign-in with a code.
