@@ -60,6 +60,8 @@ export function ReviewForm({
             defaultValue=""
             required
             disabled={isPending}
+            // Only a missing or wrong score makes the field invalid. Every other error is
+            // shown under it too, so the field points at it, and a screen reader reads it.
             aria-invalid={state.error === "invalidScore" ? true : undefined}
             aria-describedby={scoreIds.describedBy}
           >

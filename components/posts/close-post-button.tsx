@@ -4,7 +4,8 @@ import { Lock } from "lucide-react";
 import { useId, useState, useTransition } from "react";
 
 import { closeOwnPost, type CloseOwnPostResult } from "@/app/actions/posts";
-import { useConfirmFocus } from "@/components/confirm/use-confirm-focus";
+import { cardTitleId } from "@/components/confirm/card-title-id";
+import { useAnswerFocus, useConfirmFocus } from "@/components/confirm/use-confirm-focus";
 import { useTexts } from "@/components/texts/texts-provider";
 import { Button } from "@/components/ui/button";
 import type { PostStatus } from "@/domain/post";
@@ -31,6 +32,7 @@ export function ClosePostButton({ postId, status }: { postId: string; status: Po
   const { safeRef, triggerRef } = useConfirmFocus(confirming);
   const explanationId = useId();
   const [result, setResult] = useState<CloseOwnPostResult | null>(null);
+  useAnswerFocus(result, cardTitleId(postId));
   const texts = useTexts().post.close;
 
   // NF1: the server answers with a code, and the text is chosen here.
@@ -56,7 +58,6 @@ export function ClosePostButton({ postId, status }: { postId: string; status: Po
               <Button
                 size="sm"
                 variant="destructive"
-                disabled={isPending}
                 aria-describedby={explanationId}
                 onClick={close}
               >
@@ -66,7 +67,6 @@ export function ClosePostButton({ postId, status }: { postId: string; status: Po
                 ref={safeRef}
                 size="sm"
                 variant="outline"
-                disabled={isPending}
                 aria-describedby={explanationId}
                 onClick={() => setConfirming(false)}
               >

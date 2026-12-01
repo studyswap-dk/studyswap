@@ -10,9 +10,11 @@ export type StickyItem = { id: string; node: ReactNode };
 // revalidatePath in a Server Action draws the current page again, whatever the path, so
 // the server's list drops a card the moment the moderator decides it. This list keeps
 // the card, in its place, so the actions in it keep their state: the card stays dimmed
-// with the receipt, and the list does not jump under the mouse. A card that another
-// moderator decided stays too, and a click on it gives the refusal that says so. Loading
-// the page again starts from the server's list, so decided cards are gone.
+// with the receipt, and the list does not jump under the mouse. A card the server no
+// longer sends gets data-decided, and the cards dim on it, so one that was decided
+// elsewhere is dimmed too: by another moderator, or because removing a post closed its
+// dispute (F22). Its buttons still work, and a click gives the refusal that says it was
+// decided. Loading the page again starts from the server's list, so decided cards are gone.
 export function StickyList({
   items,
   empty,
@@ -35,11 +37,18 @@ export function StickyList({
   }
 
   if (kept.length === 0) return empty;
+  const sent = new Set(items.map((item) => item.id));
   return (
     <>
       <ul className="flex flex-col gap-4">
         {kept.map((item) => (
-          <li key={item.id}>{item.node}</li>
+          <li
+            key={item.id}
+            className="group/item"
+            data-decided={sent.has(item.id) ? undefined : true}
+          >
+            {item.node}
+          </li>
         ))}
       </ul>
       {items.length === 0 ? <p className="text-sm text-muted-foreground">{done}</p> : null}

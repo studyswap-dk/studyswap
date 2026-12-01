@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 
 import { type DisputeResolutionResult, rejectDispute, upholdDispute } from "@/app/actions/disputes";
-import { useConfirmFocus } from "@/components/confirm/use-confirm-focus";
+import { cardTitleId } from "@/components/confirm/card-title-id";
+import { useAnswerFocus, useConfirmFocus } from "@/components/confirm/use-confirm-focus";
 import { useTexts } from "@/components/texts/texts-provider";
 import { Button } from "@/components/ui/button";
 import type { DisputeOutcome } from "@/domain/dispute";
@@ -48,13 +49,7 @@ export function DisputeActions({ agreementId }: { agreementId: string }) {
     outcome: DisputeOutcome;
     result: DisputeResolutionResult;
   } | null>(null);
-  // The buttons are disabled while the action runs, so focus has nowhere to go. When the
-  // answer comes, focus moves to it, so a keyboard user goes on from this card instead of
-  // from the top of the page, and a screen reader reads the receipt or the reason.
-  const outputRef = useRef<HTMLOutputElement>(null);
-  useEffect(() => {
-    if (answer !== null) outputRef.current?.focus();
-  }, [answer]);
+  useAnswerFocus(answer, cardTitleId(agreementId));
   const texts = useTexts().dispute;
 
   // NF1: the server answers with a code, and the text is chosen here.
@@ -89,6 +84,8 @@ export function DisputeActions({ agreementId }: { agreementId: string }) {
               variant="outline"
               disabled={isPending}
               onClick={() => {
+                // A reason from an earlier try does not belong under the new question.
+                setAnswer(null);
                 setChosen(outcome);
                 setLastChosen(outcome);
               }}
@@ -102,7 +99,7 @@ export function DisputeActions({ agreementId }: { agreementId: string }) {
           <div className="flex flex-wrap gap-2">
             <Button
               size="sm"
-              disabled={isPending}
+              variant="destructive"
               aria-describedby={explanationId}
               onClick={() => run(chosen)}
             >
@@ -112,7 +109,6 @@ export function DisputeActions({ agreementId }: { agreementId: string }) {
               ref={safeRef}
               size="sm"
               variant="outline"
-              disabled={isPending}
               aria-describedby={explanationId}
               onClick={() => setChosen(null)}
             >
@@ -127,8 +123,6 @@ export function DisputeActions({ agreementId }: { agreementId: string }) {
       )}
       {/* Always in the page, so a screen reader announces the message. */}
       <output
-        ref={outputRef}
-        tabIndex={-1}
         aria-live="polite"
         className={
           answer?.result.ok === false

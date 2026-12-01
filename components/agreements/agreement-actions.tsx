@@ -9,7 +9,8 @@ import {
   markAgreementDone,
 } from "@/app/actions/agreements";
 import { DisputeAgreementButton } from "@/components/agreements/dispute-agreement-button";
-import { useConfirmFocus } from "@/components/confirm/use-confirm-focus";
+import { cardTitleId } from "@/components/confirm/card-title-id";
+import { useAnswerFocus, useConfirmFocus } from "@/components/confirm/use-confirm-focus";
 import { useTexts } from "@/components/texts/texts-provider";
 import { Button } from "@/components/ui/button";
 import type { PartyAction } from "@/domain/agreement";
@@ -71,6 +72,7 @@ export function AgreementActions({
   // the student is asked to confirm it. Then the question goes away by itself.
   const confirming = confirmCancel && actions.includes("cancel");
   const { safeRef, triggerRef } = useConfirmFocus(confirming);
+  useAnswerFocus(answer, cardTitleId(agreementId));
   const explanationId = useId();
   const texts = useTexts().agreement;
 
@@ -101,7 +103,6 @@ export function AgreementActions({
             <Button
               size="sm"
               variant="destructive"
-              disabled={isPending}
               aria-describedby={explanationId}
               onClick={() => run("cancel")}
             >
@@ -111,7 +112,6 @@ export function AgreementActions({
               ref={safeRef}
               size="sm"
               variant="outline"
-              disabled={isPending}
               aria-describedby={explanationId}
               onClick={() => setConfirmCancel(false)}
             >
