@@ -25,6 +25,8 @@ Once per page, and only where the other student can change what the page shows. 
 
 A new page where the other student can change what is shown gets `<LiveUpdates />`, and a row in this table.
 
+The number of proposals waiting for an answer, at Proposals in the navigation, is in the dashboard layout (F9). A refresh renders the layout too, so on these pages the number follows when a proposal arrives. A link to another page does not render the layout again, so on a page without `<LiveUpdates />`, such as `/posts`, the number is from the last page load, action or refresh.
+
 ## What it costs
 
 Every refresh renders the whole route on the server again, including the navigation, so each open tab makes a few queries to Neon every 5 seconds. That is the price of not having Realtime yet.

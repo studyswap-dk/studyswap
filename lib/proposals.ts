@@ -1,4 +1,4 @@
-import { and, desc, eq, ne, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, ne, type SQL, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { agreement, conversation, pointAccount, post, proposal, userInNeonAuth } from "@/db/schema";
@@ -303,8 +303,10 @@ export type ProposalListItem = Proposal & {
   otherRating: ReviewSummary | null;
 };
 
-// F8, F9: the proposals that match where, newest first, with the post and the name of
-// the student on the other side, whose id is in otherId.
+// F8, F9: the proposals that match where, with the post and the name of the student on
+// the other side, whose id is in otherId. The ones waiting for an answer come first, so a
+// proposal the author must answer, or one the proposer can still withdraw, is not hidden
+// under old ones. Then newest first.
 async function getProposalList(
   where: SQL,
   otherUserIdColumn: typeof post.authorId | typeof proposal.proposerId,
@@ -328,7 +330,11 @@ async function getProposalList(
     .innerJoin(post, eq(proposal.postId, post.id))
     .innerJoin(userInNeonAuth, eq(userInNeonAuth.id, otherUserIdColumn))
     .where(where)
-    .orderBy(desc(proposal.createdAt), desc(proposal.id));
+    .orderBy(
+      desc(sql`${proposal.status} = 'pending'`),
+      desc(proposal.createdAt),
+      desc(proposal.id),
+    );
 
   const ratings = await getReviewSummaries(rows.map(({ otherId }) => otherId));
   return rows.map(
@@ -359,4 +365,16 @@ export async function getSentProposals(userId: string): Promise<ProposalListItem
 // userId from requireStudent() in this request.
 export async function getReceivedProposals(userId: string): Promise<ProposalListItem[]> {
   return getProposalList(eq(post.authorId, userId), proposal.proposerId);
+}
+
+// F9, NF5: how many proposals on the student's posts wait for their answer, for the number
+// at Proposals in the navigation. The caller passes a userId from requireStudent() in this
+// request.
+export async function countWaitingProposals(userId: string): Promise<number> {
+  const [{ waiting }] = await db
+    .select({ waiting: count() })
+    .from(proposal)
+    .innerJoin(post, eq(proposal.postId, post.id))
+    .where(and(eq(post.authorId, userId), eq(proposal.status, "pending")));
+  return waiting;
 }

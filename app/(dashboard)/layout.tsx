@@ -7,6 +7,7 @@ import { needsProfileSetup } from "@/domain/profile";
 import { settleOverdueAgreements } from "@/lib/agreements";
 import { getCurrentUser } from "@/lib/current-user";
 import { ensurePointAccount } from "@/lib/point-account";
+import { countWaitingProposals } from "@/lib/proposals";
 
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
   await connection();
@@ -20,15 +21,29 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   if (needsProfileSetup(user.programme)) {
     redirect("/welcome");
   }
+  const waiting = await waitingProposals(user.id);
 
   return (
     <div className="flex min-h-screen flex-col">
-      <DashboardNav user={user} />
+      <DashboardNav user={user} waitingProposals={waiting} />
       <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
         {children}
       </main>
     </div>
   );
+}
+
+// F9, NF5: the number at Proposals in the navigation. The layout does not run again when
+// the student follows a link, so the number is from the last full render: a page load,
+// an action, or a refresh from LiveUpdates on the pages that have it, such as /proposals.
+// Without the number the navigation still works, so an error only hides it.
+async function waitingProposals(userId: string): Promise<number> {
+  try {
+    return await countWaitingProposals(userId);
+  } catch (error) {
+    console.error("Could not count the waiting proposals:", error);
+    return 0;
+  }
 }
 
 // F2: the first time a student reaches the app, the point account is created with

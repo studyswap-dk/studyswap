@@ -44,13 +44,19 @@ export type Post = {
   // F10: how many students have written to the author about the post. Only set on the
   // signed-in student's own posts.
   conversationCount: number | null;
+  // F9: how many proposals on the post wait for the author's answer. Only set on the
+  // signed-in student's own posts, like conversationCount.
+  waitingProposalCount: number | null;
   // F18: the author's average rating, so a student can see who they would make an
   // agreement with before opening the post. Only set on other students' posts, the
   // opposite of conversationCount, so a card shows one of them.
   authorRating: ReviewSummary | null;
 };
 
-export type PostDetail = Omit<Post, "conversationCount" | "authorRating" | "tags"> & {
+export type PostDetail = Omit<
+  Post,
+  "conversationCount" | "waitingProposalCount" | "authorRating" | "tags"
+> & {
   authorId: string;
   status: (typeof postStatus.enumValues)[number];
 };
@@ -117,6 +123,7 @@ export async function getPosts({
         authorProgramme: profile.programme,
         authorId: post.authorId,
         conversationCount: sql<number>`(select count(*) from ${conversation} where ${conversation.postId} = ${post.id})::int`,
+        waitingProposalCount: sql<number>`(select count(*) from ${proposal} where ${proposal.postId} = ${post.id} and ${proposal.status} = 'pending')::int`,
       })
       .from(post)
       .innerJoin(userInNeonAuth, eq(post.authorId, userInNeonAuth.id))
@@ -156,10 +163,11 @@ export async function getPosts({
     );
 
     return {
-      items: rows.map(({ authorId, conversationCount, ...item }) => ({
+      items: rows.map(({ authorId, conversationCount, waitingProposalCount, ...item }) => ({
         ...item,
         tags: tagsByPost.get(item.id) ?? [],
         conversationCount: isOwn(authorId) ? conversationCount : null,
+        waitingProposalCount: isOwn(authorId) ? waitingProposalCount : null,
         authorRating: isOwn(authorId) ? null : (ratings.get(authorId) ?? { average: 0, count: 0 }),
       })) as Post[],
       tagOptions,

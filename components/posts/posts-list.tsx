@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 
 import { buttonVariants } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Badge, badgeVariants } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty, EmptyDescription, EmptyTitle } from "@/components/ui/empty";
 import { cn } from "@/lib/utils";
@@ -101,14 +101,29 @@ export function PostsList({ posts, search }: PostsListProps) {
                 ) : null}
                 <div className="mt-auto flex items-end justify-between gap-3 border-t pt-4">
                   <AuthorLine name={post.authorName} programme={post.authorProgramme} />
-                  {/* F10 on the student's own posts, F18 on everyone else's. Never both, so
-                      the bottom of every card is one line high. */}
+                  {/* F9 and F10 on the student's own posts, F18 on everyone else's. Never
+                      both, so the bottom of every card is one line high. */}
                   {post.conversationCount !== null ? (
-                    <Badge variant="secondary" className="shrink-0">
-                      {post.conversationCount === 1
-                        ? "1 conversation"
-                        : `${post.conversationCount} conversations`}
-                    </Badge>
+                    <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
+                      {post.waitingProposalCount ? (
+                        <Link
+                          href="/proposals"
+                          className={cn(
+                            badgeVariants(),
+                            "outline-none hover:bg-primary/90 focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                          )}
+                        >
+                          {post.waitingProposalCount === 1
+                            ? "1 proposal waiting"
+                            : `${post.waitingProposalCount} proposals waiting`}
+                        </Link>
+                      ) : null}
+                      <Badge variant="secondary">
+                        {post.conversationCount === 1
+                          ? "1 conversation"
+                          : `${post.conversationCount} conversations`}
+                      </Badge>
+                    </div>
                   ) : post.authorRating ? (
                     <ReviewRating
                       summary={post.authorRating}
