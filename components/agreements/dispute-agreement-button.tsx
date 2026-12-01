@@ -9,7 +9,7 @@ import {
 } from "@/app/actions/agreements";
 import { useTexts } from "@/components/texts/texts-provider";
 import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldLabel, fieldIds } from "@/components/ui/field";
 import {
   Sheet,
   SheetContent,
@@ -45,6 +45,8 @@ export function DisputeAgreementButton({
   const [isPending, startTransition] = useTransition();
   const texts = useTexts().agreement;
   const reasonId = useId();
+  // The character count is always shown, and the error under it when there is one.
+  const reasonIds = fieldIds(reasonId, { error: reasonError !== null, description: true });
 
   // A refusal of the reason is shown in the panel. Narrowing the whole answer, not only
   // its code, lets TypeScript check that every other answer is one AgreementActions knows.
@@ -108,13 +110,16 @@ export function DisputeAgreementButton({
                 value={reason}
                 maxLength={REASON_MAX_LENGTH}
                 aria-invalid={reasonError !== null || undefined}
+                aria-describedby={reasonIds.describedBy}
                 placeholder="For example: we agreed to meet on Tuesday, but the helper never showed up."
                 onChange={(event) => setReason(event.target.value)}
               />
-              <FieldDescription>
+              <FieldDescription id={reasonIds.descriptionId}>
                 {reason.trim().length}/{REASON_MAX_LENGTH} characters
               </FieldDescription>
-              {errorText === null ? null : <FieldError>{errorText}</FieldError>}
+              {errorText === null ? null : (
+                <FieldError id={reasonIds.errorId}>{errorText}</FieldError>
+              )}
             </Field>
           </div>
           <SheetFooter className="mt-auto">

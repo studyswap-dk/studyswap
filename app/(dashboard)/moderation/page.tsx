@@ -2,7 +2,9 @@ import { Scale, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { connection } from "next/server";
 
+import { cardTitleId } from "@/components/confirm/card-title-id";
 import { OpenDisputeCard } from "@/components/disputes/open-dispute-card";
+import { StickyList } from "@/components/moderation/sticky-list";
 import { PageHeader } from "@/components/page-header";
 import { AuthorLine } from "@/components/posts/author-line";
 import { PostDescription } from "@/components/posts/post-description";
@@ -23,11 +25,15 @@ import { formatDateTime } from "@/lib/dates";
 import { getOpenDisputes, type OpenDisputeItem } from "@/lib/disputes";
 import { getReportedPosts, type ReportedPostItem } from "@/lib/reports";
 
+// F21, F22: one reported post. After the moderator's decision StickyList keeps the card,
+// dimmed, with the receipt in the footer, until the page is loaded again. ModerationActions
+// sets data-handled, also when the post was decided elsewhere, and the header and content
+// fade; the footer with the receipt does not.
 function ReportedPostCard({ item }: { item: ReportedPostItem }) {
   const count = item.reports.length;
   return (
-    <Card>
-      <CardHeader className="gap-2">
+    <Card className="group/card">
+      <CardHeader className="gap-2 transition-opacity group-has-data-handled/card:opacity-60">
         <div className="flex flex-wrap items-center gap-2">
           <PostTypeBadge type={item.type} />
           {item.status === "closed" ? <Badge variant="outline">Closed</Badge> : null}
@@ -35,7 +41,7 @@ function ReportedPostCard({ item }: { item: ReportedPostItem }) {
             {count} {count === 1 ? "report" : "reports"}
           </Badge>
         </div>
-        <CardTitle className="text-lg leading-snug">
+        <CardTitle id={cardTitleId(item.id)} tabIndex={-1} className="text-lg leading-snug">
           <Link href={`/posts/${item.id}`} className="hover:underline">
             {item.title}
           </Link>
@@ -43,7 +49,7 @@ function ReportedPostCard({ item }: { item: ReportedPostItem }) {
         <PostDescription text={item.description} />
         <AuthorLine name={item.authorName} programme={item.authorProgramme} />
       </CardHeader>
-      <CardContent>
+      <CardContent className="transition-opacity group-has-data-handled/card:opacity-60">
         <h3 className="mb-2 text-sm font-medium">Reasons</h3>
         <ul className="flex flex-col gap-3">
           {item.reports.map((r) => (
@@ -58,7 +64,10 @@ function ReportedPostCard({ item }: { item: ReportedPostItem }) {
         </ul>
       </CardContent>
       <CardFooter>
-        <ModerationActions postId={item.id} />
+        {/* Keyed on the open reports: a post reported again while the page is open comes
+            back with the same id, and StickyList keeps the card, so without the key the
+            actions would keep the old receipt and no buttons. New reports start them over. */}
+        <ModerationActions key={item.reports.map((r) => r.id).join()} postId={item.id} />
       </CardFooter>
     </Card>
   );
@@ -78,20 +87,23 @@ function DisputesSection({ disputes }: { disputes: OpenDisputeItem[] | null }) {
             <CardDescription>The disputes could not be loaded. Please try again.</CardDescription>
           </CardHeader>
         </Card>
-      ) : disputes.length === 0 ? (
-        <Empty>
-          <Scale aria-hidden="true" className="size-8 text-muted-foreground" />
-          <EmptyTitle>No open disputes</EmptyTitle>
-          <EmptyDescription>When a receiver disputes the help, it shows up here.</EmptyDescription>
-        </Empty>
       ) : (
-        <ul className="flex flex-col gap-4">
-          {disputes.map((item) => (
-            <li key={item.agreementId}>
-              <OpenDisputeCard item={item} />
-            </li>
-          ))}
-        </ul>
+        <StickyList
+          items={disputes.map((item) => ({
+            id: item.agreementId,
+            node: <OpenDisputeCard item={item} />,
+          }))}
+          empty={
+            <Empty>
+              <Scale aria-hidden="true" className="size-8 text-muted-foreground" />
+              <EmptyTitle>No open disputes</EmptyTitle>
+              <EmptyDescription>
+                When a receiver disputes the help, it shows up here.
+              </EmptyDescription>
+            </Empty>
+          }
+          done="No more open disputes."
+        />
       )}
     </section>
   );
@@ -140,20 +152,23 @@ export default async function ModerationPage() {
               </CardDescription>
             </CardHeader>
           </Card>
-        ) : items.length === 0 ? (
-          <Empty>
-            <ShieldCheck aria-hidden="true" className="size-8 text-muted-foreground" />
-            <EmptyTitle>No reported posts</EmptyTitle>
-            <EmptyDescription>When a student reports a post, it shows up here.</EmptyDescription>
-          </Empty>
         ) : (
-          <ul className="flex flex-col gap-4">
-            {items.map((item) => (
-              <li key={item.id}>
-                <ReportedPostCard item={item} />
-              </li>
-            ))}
-          </ul>
+          <StickyList
+            items={items.map((item) => ({
+              id: item.id,
+              node: <ReportedPostCard item={item} />,
+            }))}
+            empty={
+              <Empty>
+                <ShieldCheck aria-hidden="true" className="size-8 text-muted-foreground" />
+                <EmptyTitle>No reported posts</EmptyTitle>
+                <EmptyDescription>
+                  When a student reports a post, it shows up here.
+                </EmptyDescription>
+              </Empty>
+            }
+            done="No more reported posts."
+          />
         )}
       </section>
     </div>

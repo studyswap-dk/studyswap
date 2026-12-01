@@ -6,7 +6,14 @@ import Link from "next/link";
 import { submitReview, type ReviewActionState } from "@/app/actions/reviews";
 import { useTexts } from "@/components/texts/texts-provider";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  fieldIds,
+} from "@/components/ui/field";
 import { NativeSelect } from "@/components/ui/native-select";
 import { cn } from "@/lib/utils";
 
@@ -35,6 +42,12 @@ export function ReviewForm({
     );
   }
 
+  // The score shows either the error or the description.
+  const scoreIds = fieldIds("review-score", {
+    error: Boolean(state.error),
+    description: !state.error,
+  });
+
   return (
     <form action={formAction}>
       <input type="hidden" name="agreementId" value={agreementId} />
@@ -47,7 +60,10 @@ export function ReviewForm({
             defaultValue=""
             required
             disabled={isPending}
+            // Only a missing or wrong score makes the field invalid. Every other error is
+            // shown under it too, so the field points at it, and a screen reader reads it.
             aria-invalid={state.error === "invalidScore" ? true : undefined}
+            aria-describedby={scoreIds.describedBy}
           >
             <option value="">Choose a score</option>
             <option value="1">1: Needs improvement</option>
@@ -57,9 +73,11 @@ export function ReviewForm({
             <option value="5">5: Excellent</option>
           </NativeSelect>
           {state.error ? (
-            <FieldError>{texts[state.error]}</FieldError>
+            <FieldError id={scoreIds.errorId}>{texts[state.error]}</FieldError>
           ) : (
-            <FieldDescription>Your review will be visible to other students.</FieldDescription>
+            <FieldDescription id={scoreIds.descriptionId}>
+              Your review will be visible to other students.
+            </FieldDescription>
           )}
         </Field>
         <Button type="submit" disabled={isPending} className="w-fit">

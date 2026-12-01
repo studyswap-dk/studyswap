@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
+import { cardTitleId } from "@/components/confirm/card-title-id";
 import { ConversationList } from "@/components/conversation/conversation-list";
 import { LiveUpdates } from "@/components/live-updates/live-updates";
 import { AuthorLine } from "@/components/posts/author-line";
@@ -99,7 +100,10 @@ export default async function PostLayout({ children, params }: LayoutProps<"/pos
               {formatDate(found.createdAt)}
             </time>
           </div>
-          <CardTitle className="text-xl leading-snug">{found.title}</CardTitle>
+          {/* Takes focus after the author closes the post, see useAnswerFocus. */}
+          <CardTitle id={cardTitleId(postId)} tabIndex={-1} className="text-xl leading-snug">
+            {found.title}
+          </CardTitle>
           <PostDescription text={found.description} />
         </CardHeader>
         <CardContent className="px-4 sm:px-5">

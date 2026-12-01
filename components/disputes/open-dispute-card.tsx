@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { cardTitleId } from "@/components/confirm/card-title-id";
 import { DisputeActions } from "@/components/disputes/dispute-actions";
 import {
   Card,
@@ -13,13 +14,20 @@ import { formatDateTime } from "@/lib/dates";
 import type { OpenDisputeItem } from "@/lib/disputes";
 import { pointUnit } from "@/lib/point-unit";
 
-// F16: one open dispute as the moderator sees it.
+// F16: one open dispute as the moderator sees it. After the decision StickyList keeps the
+// card, dimmed, with the receipt in the footer, until the page is loaded again.
+// DisputeActions sets data-handled, also when the dispute was decided elsewhere, and the
+// header and content fade; the footer with the receipt does not.
 export function OpenDisputeCard({ item }: { item: OpenDisputeItem }) {
   return (
-    <Card>
-      <CardHeader className="gap-3 sm:flex-row sm:items-start sm:justify-between">
+    <Card className="group/card">
+      <CardHeader className="gap-3 transition-opacity group-has-data-handled/card:opacity-60 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 flex-col gap-2">
-          <CardTitle className="text-lg leading-snug">
+          <CardTitle
+            id={cardTitleId(item.agreementId)}
+            tabIndex={-1}
+            className="text-lg leading-snug"
+          >
             {/* Removing a post closes its disputes (F22), so the post is always shown. */}
             <Link href={`/posts/${item.post.id}`} className="hover:underline">
               {item.post.title}
@@ -36,7 +44,7 @@ export function OpenDisputeCard({ item }: { item: OpenDisputeItem }) {
           </span>
         </p>
       </CardHeader>
-      <CardContent className="flex flex-col gap-3 text-sm">
+      <CardContent className="flex flex-col gap-3 text-sm transition-opacity group-has-data-handled/card:opacity-60">
         <dl className="grid gap-1 sm:grid-cols-[auto_1fr] sm:gap-x-4">
           <dt className="text-muted-foreground">Marked as given</dt>
           <dd>

@@ -70,7 +70,7 @@ describe.each(DECISIONS)("$name", ({ action, outcome }) => {
       true,
       expect.any(Date),
     );
-    // The card leaves the moderation page, and the points move for both parties.
+    // The dispute leaves the moderation page, and the points move for both parties.
     expect(revalidated()).toEqual(["/agreements", "/moderation", "/points"]);
   });
 

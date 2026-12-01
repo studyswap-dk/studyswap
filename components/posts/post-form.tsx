@@ -8,7 +8,14 @@ import { createPost, type CreatePostResult } from "@/app/actions/posts";
 import { useTexts } from "@/components/texts/texts-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  fieldIds,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -124,6 +131,16 @@ export function PostForm({ onCreated }: { onCreated: (postId: string) => void })
     setResult(response);
   });
 
+  // Each field shows either its error or its description, except the type, which has no
+  // description.
+  const typeIds = fieldIds("type", { error: Boolean(errors.type), description: false });
+  const titleIds = fieldIds("title", { error: Boolean(errors.title), description: !errors.title });
+  const descriptionIds = fieldIds("description", {
+    error: Boolean(errors.description),
+    description: !errors.description,
+  });
+  const tagIds = fieldIds("tag-entry", { error: Boolean(errors.tags), description: !errors.tags });
+
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-6" noValidate>
       <FieldGroup>
@@ -132,12 +149,13 @@ export function PostForm({ onCreated }: { onCreated: (postId: string) => void })
           <NativeSelect
             id="type"
             aria-invalid={Boolean(errors.type)}
+            aria-describedby={typeIds.describedBy}
             {...register("type", { validate: (value) => check("type", validateType(value)) })}
           >
             <option value="seeking">Find help</option>
             <option value="offering">Offer help</option>
           </NativeSelect>
-          {errors.type && <FieldError>{errors.type.message}</FieldError>}
+          {errors.type && <FieldError id={typeIds.errorId}>{errors.type.message}</FieldError>}
         </Field>
 
         <Field data-invalid={Boolean(errors.title)}>
@@ -146,13 +164,14 @@ export function PostForm({ onCreated }: { onCreated: (postId: string) => void })
             id="title"
             placeholder="e.g. Looking for help with calculus"
             aria-invalid={Boolean(errors.title)}
+            aria-describedby={titleIds.describedBy}
             maxLength={TITLE_MAX_LENGTH}
             {...register("title", { validate: (value) => check("title", validateTitle(value)) })}
           />
           {errors.title ? (
-            <FieldError>{errors.title.message}</FieldError>
+            <FieldError id={titleIds.errorId}>{errors.title.message}</FieldError>
           ) : (
-            <FieldDescription>
+            <FieldDescription id={titleIds.descriptionId}>
               Use {TITLE_MIN_LENGTH} to {TITLE_MAX_LENGTH} characters.
             </FieldDescription>
           )}
@@ -164,15 +183,16 @@ export function PostForm({ onCreated }: { onCreated: (postId: string) => void })
             id="description"
             placeholder="Share a little about the course, topic, or skill and what kind of help would be useful."
             aria-invalid={Boolean(errors.description)}
+            aria-describedby={descriptionIds.describedBy}
             maxLength={DESCRIPTION_MAX_LENGTH}
             {...register("description", {
               validate: (value) => check("description", validateDescription(value)),
             })}
           />
           {errors.description ? (
-            <FieldError>{errors.description.message}</FieldError>
+            <FieldError id={descriptionIds.errorId}>{errors.description.message}</FieldError>
           ) : (
-            <FieldDescription>
+            <FieldDescription id={descriptionIds.descriptionId}>
               Use {DESCRIPTION_MIN_LENGTH} to {DESCRIPTION_MAX_LENGTH.toLocaleString("en-US")}{" "}
               characters.
             </FieldDescription>
@@ -216,6 +236,7 @@ export function PostForm({ onCreated }: { onCreated: (postId: string) => void })
               placeholder="Type a tag and press comma"
               value={tagInput}
               aria-invalid={Boolean(errors.tags)}
+              aria-describedby={tagIds.describedBy}
               onChange={(event) => onTagInputChange(event.currentTarget.value)}
               onKeyDown={(event) => {
                 if (event.key === "," || (event.key === "Enter" && tagInput.trim())) {
@@ -238,9 +259,9 @@ export function PostForm({ onCreated }: { onCreated: (postId: string) => void })
             })}
           />
           {errors.tags ? (
-            <FieldError>{errors.tags.message}</FieldError>
+            <FieldError id={tagIds.errorId}>{errors.tags.message}</FieldError>
           ) : (
-            <FieldDescription>
+            <FieldDescription id={tagIds.descriptionId}>
               Press comma or Enter to add a tag. Use up to {MAX_TAGS_PER_POST} tags, with up to{" "}
               {MAX_TAG_NAME_LENGTH} characters each.
             </FieldDescription>

@@ -46,4 +46,18 @@ function FieldError({ className, ...props }: React.ComponentProps<"p">) {
   );
 }
 
-export { Field, FieldDescription, FieldError, FieldGroup, FieldLabel };
+// The ids that tie a control to its error and its description, so a screen reader reads
+// them with the control when it gets focus, not only when the error first appears. Give
+// FieldError errorId and FieldDescription descriptionId, and the control
+// aria-describedby={describedBy}. Say which of the two are on the screen, so describedBy
+// only points at text that is there.
+function fieldIds(controlId: string, shown: { error: boolean; description: boolean }) {
+  const errorId = `${controlId}-error`;
+  const descriptionId = `${controlId}-description`;
+  const ids = [shown.error ? errorId : null, shown.description ? descriptionId : null].filter(
+    (id) => id !== null,
+  );
+  return { errorId, descriptionId, describedBy: ids.length > 0 ? ids.join(" ") : undefined };
+}
+
+export { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, fieldIds };

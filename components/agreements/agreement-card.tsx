@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { AgreementActions } from "@/components/agreements/agreement-actions";
 import { AgreementStatusBadge } from "@/components/agreements/agreement-status-badge";
+import { cardTitleId } from "@/components/confirm/card-title-id";
 import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
@@ -79,7 +80,8 @@ export function AgreementCard({
       <CardHeader className="gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 flex-col gap-2">
           <AgreementStatusBadge status={agreement.status} className="w-fit" />
-          <CardTitle className="text-lg leading-snug">
+          {/* Takes focus after an action in AgreementActions, see useAnswerFocus. */}
+          <CardTitle id={cardTitleId(agreement.id)} tabIndex={-1} className="text-lg leading-snug">
             {postShown ? agreement.post.title : "Post removed"}
           </CardTitle>
           <CardDescription>

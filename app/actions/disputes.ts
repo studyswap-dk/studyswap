@@ -30,7 +30,9 @@ async function decideDispute(
     return { ok: false, code: "failed" };
   }
 
-  // After a refusal the card stays, so the moderator sees why.
+  // Only after success. The dispute leaves the list, and the points move for both
+  // parties. StickyList keeps the decided card on /moderation, dimmed, with the receipt,
+  // until the page is loaded again. After a refusal the card stays with the reason.
   if (result.ok) {
     revalidatePath("/moderation");
     revalidatePath("/agreements");

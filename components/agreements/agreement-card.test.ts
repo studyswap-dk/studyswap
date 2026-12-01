@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+import { cardTitleId } from "@/components/confirm/card-title-id";
 import { TextsProvider } from "@/components/texts/texts-provider";
 import { en } from "@/lib/texts/en";
 
@@ -242,5 +243,12 @@ describe("AgreementCard", () => {
 
     expect(html).not.toContain("A moderator upheld your dispute");
     expect(html).toContain("Cancelled on 26 Oct 2026");
+  });
+
+  it("F12: the title can take focus, so AgreementActions can move focus there after an action", () => {
+    const html = render(agreement, RECEIVER, ["confirm"]);
+
+    // The <h2> itself, with both the id useAnswerFocus looks for and tabIndex -1.
+    expect(html).toMatch(new RegExp(`<h2[^>]*id="${cardTitleId(agreement.id)}"[^>]*tabindex="-1"`));
   });
 });

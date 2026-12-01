@@ -1,9 +1,11 @@
 "use client";
 
 import { Lock } from "lucide-react";
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 
 import { closeOwnPost, type CloseOwnPostResult } from "@/app/actions/posts";
+import { cardTitleId } from "@/components/confirm/card-title-id";
+import { useAnswerFocus, useConfirmFocus } from "@/components/confirm/use-confirm-focus";
 import { useTexts } from "@/components/texts/texts-provider";
 import { Button } from "@/components/ui/button";
 import type { PostStatus } from "@/domain/post";
@@ -27,7 +29,10 @@ const HANDLED: readonly RefusalCode[] = ["alreadyClosed", "postNotFound"];
 export function ClosePostButton({ postId, status }: { postId: string; status: PostStatus }) {
   const [isPending, startTransition] = useTransition();
   const [confirming, setConfirming] = useState(false);
+  const { safeRef, triggerRef } = useConfirmFocus(confirming);
+  const explanationId = useId();
   const [result, setResult] = useState<CloseOwnPostResult | null>(null);
+  useAnswerFocus(result, cardTitleId(postId));
   const texts = useTexts().post.close;
 
   // NF1: the server answers with a code, and the text is chosen here.
@@ -50,13 +55,19 @@ export function ClosePostButton({ postId, status }: { postId: string; status: Po
         <div className="flex flex-wrap gap-2">
           {confirming ? (
             <>
-              <Button size="sm" variant="destructive" disabled={isPending} onClick={close}>
+              <Button
+                size="sm"
+                variant="destructive"
+                aria-describedby={explanationId}
+                onClick={close}
+              >
                 Yes, close the post
               </Button>
               <Button
+                ref={safeRef}
                 size="sm"
                 variant="outline"
-                disabled={isPending}
+                aria-describedby={explanationId}
                 onClick={() => setConfirming(false)}
               >
                 Keep it open
@@ -64,6 +75,7 @@ export function ClosePostButton({ postId, status }: { postId: string; status: Po
             </>
           ) : (
             <Button
+              ref={triggerRef}
               size="sm"
               variant="outline"
               disabled={isPending}
@@ -90,7 +102,7 @@ export function ClosePostButton({ postId, status }: { postId: string; status: Po
         )}
       >
         {confirming ? (
-          <p className="text-sm text-muted-foreground">
+          <p id={explanationId} className="text-sm text-muted-foreground">
             The post is no longer listed and gets no new proposals. Waiting proposals are declined.
             Conversations and running agreements continue. You cannot open the post again.
           </p>
