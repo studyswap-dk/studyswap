@@ -64,7 +64,10 @@ function ReportedPostCard({ item }: { item: ReportedPostItem }) {
         </ul>
       </CardContent>
       <CardFooter>
-        <ModerationActions postId={item.id} />
+        {/* Keyed on the open reports: a post reported again while the page is open comes
+            back with the same id, and StickyList keeps the card, so without the key the
+            actions would keep the old receipt and no buttons. New reports start them over. */}
+        <ModerationActions key={item.reports.map((r) => r.id).join()} postId={item.id} />
       </CardFooter>
     </Card>
   );

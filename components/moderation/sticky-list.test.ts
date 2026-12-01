@@ -36,7 +36,10 @@ describe("StickyList", () => {
     expect(html).not.toContain("No more here.");
   });
 
-  it("F16, F21, F22: tells the actions in a card the server sends that it was not decided elsewhere", () => {
+  // false is also the default outside StickyList, so this only guards against the list
+  // marking a card as decided on the first render. That a card the server drops is marked
+  // needs a second list from the server and is checked by hand on a preview.
+  it("F16, F21, F22: does not mark a card the server sends as decided elsewhere on the first render", () => {
     const html = render([{ id: "a", node: createElement(Probe) }]);
 
     expect(html).toContain("decided elsewhere: false");
