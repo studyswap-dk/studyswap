@@ -103,9 +103,10 @@ export function PostsList({ posts, search }: PostsListProps) {
                 <div className="mt-auto flex items-end justify-between gap-3 border-t pt-4">
                   <AuthorLine name={post.authorName} programme={post.authorProgramme} />
                   {/* F9 and F10 on the student's own posts, F18 on everyone else's. Never
-                      both. On a narrow card the two badges may wrap to a second line. */}
+                      both. The two badges on an own post are stacked, so they take no more
+                      width than one, and the author's name keeps its room on a phone. */}
                   {post.conversationCount !== null ? (
-                    <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
+                    <div className="flex shrink-0 flex-col items-end gap-1">
                       {post.pendingProposalCount ? (
                         <Link
                           href="/proposals"
