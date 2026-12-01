@@ -157,13 +157,17 @@ export function AgreementActions({
         </p>
       ) : null}
       {/* Always in the page, so a screen reader announces the message when it appears.
-          <output> is a status region of its own. */}
+          <output> is a status region of its own. After a success the card itself shows
+          the new state, so the message is only for screen readers and the same thing is
+          not said twice. A refusal changes nothing on the card, so it is shown. */}
       <output
         aria-live="polite"
         className={
-          answer?.result.ok === false
-            ? "block text-sm text-destructive"
-            : "block text-sm text-muted-foreground"
+          answer === null
+            ? "block text-sm text-muted-foreground"
+            : answer.result.ok
+              ? "sr-only"
+              : "block text-sm text-destructive"
         }
       >
         {message}
