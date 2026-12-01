@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 
 import {
   type AgreementActionResult,
@@ -9,6 +9,7 @@ import {
   markAgreementDone,
 } from "@/app/actions/agreements";
 import { DisputeAgreementButton } from "@/components/agreements/dispute-agreement-button";
+import { useConfirmFocus } from "@/components/confirm/use-confirm-focus";
 import { useTexts } from "@/components/texts/texts-provider";
 import { Button } from "@/components/ui/button";
 import type { PartyAction } from "@/domain/agreement";
@@ -47,6 +48,9 @@ const BUTTONS: Record<
 // The page decides which actions the student may take, with availableActions() from
 // domain/agreement.ts, which asks the same decide() the server uses. The server checks
 // again, so a button that is out of date only gives a refusal.
+//
+// F11: cancelling cannot be undone, so the first press only asks the student to press
+// again, as "Remove post" does in the moderation and "Close post" on a post.
 export function AgreementActions({
   agreementId,
   actions,
@@ -62,9 +66,23 @@ export function AgreementActions({
   const [answer, setAnswer] = useState<{ kind: PartyAction; result: AgreementActionResult } | null>(
     null,
   );
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  // NF5.1: the page follows the other party, so cancelling may stop being allowed while
+  // the student is asked to confirm it. Then the question goes away by itself.
+  const confirming = confirmCancel && actions.includes("cancel");
+  const { safeRef, triggerRef } = useConfirmFocus(confirming);
+  const explanationId = useId();
   const texts = useTexts().agreement;
 
   if (actions.length === 0 && answer === null) return null;
+
+  function run(kind: Exclude<PartyAction, "dispute">) {
+    setPressed(kind);
+    setConfirmCancel(false);
+    startTransition(async () => {
+      setAnswer({ kind, result: await BUTTONS[kind].run(agreementId) });
+    });
+  }
 
   // NF1: the server answers with a code, and the text is chosen here for the student
   // who reads it.
@@ -78,36 +96,66 @@ export function AgreementActions({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap gap-2">
-        {actions.map((kind) => {
-          if (kind === "dispute") {
-            return (
-              <DisputeAgreementButton
-                key={kind}
-                agreementId={agreementId}
-                disabled={isPending}
-                onAnswer={(result) => setAnswer({ kind, result })}
-              />
-            );
-          }
-          const button = BUTTONS[kind];
-          return (
+        {confirming ? (
+          <>
             <Button
-              key={kind}
               size="sm"
-              variant={button.variant}
+              variant="destructive"
               disabled={isPending}
-              onClick={() => {
-                setPressed(kind);
-                startTransition(async () => {
-                  setAnswer({ kind, result: await button.run(agreementId) });
-                });
-              }}
+              aria-describedby={explanationId}
+              onClick={() => run("cancel")}
             >
-              {isPending && pressed === kind ? button.pending : button.label}
+              Yes, cancel the agreement
             </Button>
-          );
-        })}
+            <Button
+              ref={safeRef}
+              size="sm"
+              variant="outline"
+              disabled={isPending}
+              aria-describedby={explanationId}
+              onClick={() => setConfirmCancel(false)}
+            >
+              Keep it
+            </Button>
+          </>
+        ) : (
+          actions.map((kind) => {
+            if (kind === "dispute") {
+              return (
+                <DisputeAgreementButton
+                  key={kind}
+                  agreementId={agreementId}
+                  disabled={isPending}
+                  onAnswer={(result) => setAnswer({ kind, result })}
+                />
+              );
+            }
+            const button = BUTTONS[kind];
+            return (
+              <Button
+                key={kind}
+                ref={kind === "cancel" ? triggerRef : undefined}
+                size="sm"
+                variant={button.variant}
+                disabled={isPending}
+                onClick={() => {
+                  if (kind !== "cancel") return run(kind);
+                  setAnswer(null);
+                  setConfirmCancel(true);
+                }}
+              >
+                {isPending && pressed === kind ? button.pending : button.label}
+              </Button>
+            );
+          })
+        )}
       </div>
+      {confirming ? (
+        <p id={explanationId} className="text-sm text-muted-foreground">
+          The agreement ends for both of you, and the reserved points are free again. It cannot be
+          undone.
+        </p>
+      ) : null}
       {/* Always in the page, so a screen reader announces the message when it appears.
           <output> is a status region of its own. */}
       <output

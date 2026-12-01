@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 
 import { dismissReports, type ModerationResult, removeReportedPost } from "@/app/actions/reports";
+import { useConfirmFocus } from "@/components/confirm/use-confirm-focus";
 import { useTexts } from "@/components/texts/texts-provider";
 import { Button } from "@/components/ui/button";
 import type { ModerationAction } from "@/domain/report";
@@ -41,6 +42,8 @@ export function ModerationActions({ postId }: { postId: string }) {
   const [isPending, startTransition] = useTransition();
   const [pressed, setPressed] = useState<ModerationAction | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const { safeRef, triggerRef } = useConfirmFocus(confirmRemove);
+  const explanationId = useId();
   const [answer, setAnswer] = useState<{
     action: ModerationAction;
     result: ModerationResult;
@@ -75,14 +78,17 @@ export function ModerationActions({ postId }: { postId: string }) {
                 size="sm"
                 variant="destructive"
                 disabled={isPending}
+                aria-describedby={explanationId}
                 onClick={() => run("remove")}
               >
                 Yes, remove the post
               </Button>
               <Button
+                ref={safeRef}
                 size="sm"
                 variant="outline"
                 disabled={isPending}
+                aria-describedby={explanationId}
                 onClick={() => setConfirmRemove(false)}
               >
                 Keep it
@@ -94,6 +100,7 @@ export function ModerationActions({ postId }: { postId: string }) {
               return (
                 <Button
                   key={action}
+                  ref={action === "remove" ? triggerRef : undefined}
                   size="sm"
                   variant={button.variant}
                   disabled={isPending}
@@ -107,7 +114,7 @@ export function ModerationActions({ postId }: { postId: string }) {
         </div>
       )}
       {confirmRemove ? (
-        <p className="text-sm text-muted-foreground">
+        <p id={explanationId} className="text-sm text-muted-foreground">
           The post and its conversations are hidden, and running agreements on it are cancelled
           without moving points.
         </p>

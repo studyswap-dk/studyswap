@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 
 import { type DisputeResolutionResult, rejectDispute, upholdDispute } from "@/app/actions/disputes";
+import { useConfirmFocus } from "@/components/confirm/use-confirm-focus";
 import { useTexts } from "@/components/texts/texts-provider";
 import { Button } from "@/components/ui/button";
 import type { DisputeOutcome } from "@/domain/dispute";
@@ -39,6 +40,10 @@ const DECIDED: readonly RefusalCode[] = ["notDisputed", "notFound"];
 export function DisputeActions({ agreementId }: { agreementId: string }) {
   const [isPending, startTransition] = useTransition();
   const [chosen, setChosen] = useState<DisputeOutcome | null>(null);
+  // The choice the moderator pressed last, so focus goes back to that button on Back.
+  const [lastChosen, setLastChosen] = useState<DisputeOutcome | null>(null);
+  const { safeRef, triggerRef } = useConfirmFocus(chosen !== null);
+  const explanationId = useId();
   const [answer, setAnswer] = useState<{
     outcome: DisputeOutcome;
     result: DisputeResolutionResult;
@@ -69,10 +74,14 @@ export function DisputeActions({ agreementId }: { agreementId: string }) {
           {(["rejected", "upheld"] as const).map((outcome) => (
             <Button
               key={outcome}
+              ref={outcome === lastChosen ? triggerRef : undefined}
               size="sm"
               variant="outline"
               disabled={isPending}
-              onClick={() => setChosen(outcome)}
+              onClick={() => {
+                setChosen(outcome);
+                setLastChosen(outcome);
+              }}
             >
               {CHOICES[outcome].label}
             </Button>
@@ -81,20 +90,29 @@ export function DisputeActions({ agreementId }: { agreementId: string }) {
       ) : (
         <>
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" disabled={isPending} onClick={() => run(chosen)}>
+            <Button
+              size="sm"
+              disabled={isPending}
+              aria-describedby={explanationId}
+              onClick={() => run(chosen)}
+            >
               {isPending ? "Saving..." : CHOICES[chosen].confirm}
             </Button>
             <Button
+              ref={safeRef}
               size="sm"
               variant="outline"
               disabled={isPending}
+              aria-describedby={explanationId}
               onClick={() => setChosen(null)}
             >
               Back
             </Button>
           </div>
           {/* Below the buttons, as in ModerationActions and ClosePostButton. */}
-          <p className="text-sm text-muted-foreground">{CHOICES[chosen].explanation}</p>
+          <p id={explanationId} className="text-sm text-muted-foreground">
+            {CHOICES[chosen].explanation}
+          </p>
         </>
       )}
       {/* Always in the page, so a screen reader announces the message. */}
