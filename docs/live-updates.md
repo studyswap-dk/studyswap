@@ -29,6 +29,8 @@ A new page where the other student can change what is shown gets `<LiveUpdates /
 
 Every refresh renders the whole route on the server again, including the navigation, so each open tab makes a few queries to Neon every 5 seconds. That is the price of not having Realtime yet.
 
+A refresh also clears the client cache, so Next.js prefetches every link on the page again. On a page with the navigation that is about eight requests every 5 seconds: one with the page, about 6 KB on `/proposals`, and one of about 1 KB for each link. The small ones hold no page data, because the app has no `loading.js` and Next.js then prefetches only the shared part of a dynamic route, see `prefetch` in the documentation of `<Link>`. They are still a function call each at Vercel. Measured on the preview of PR #80, 1 December 2026.
+
 `/agreements` calls `settleOverdueAgreements()` before it reads the list, because agreements expire and release their points when the data is read, not in a background job. A refresh calls it too. When nothing is overdue, it is one `SELECT` and writes nothing. When something is, it reads each agreement again under lock in `runAgreementAction()`, so the two parties' tabs can refresh at the same moment without settling it twice, see the test in `lib/agreements.integration.test.ts` where the helper and the receiver settle at once.
 
 A page that could not load its data shows that it is unavailable. The next refresh tries again, so the page comes back by itself when the database answers, for example after it has slept.
