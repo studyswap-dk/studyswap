@@ -191,4 +191,21 @@ export const en = {
       rejected: "The dispute is rejected. The points have been released to the helper.",
     },
   },
+  mail: {
+    helpGiven: {
+      subject: "The help on your agreement has been marked as given",
+      greeting: "Hello {receiver},",
+      greetingUnnamed: "Hello,",
+      marked: '{helper} has marked the help on "{title}" as given.',
+      unnamedHelper: "A student",
+      releaseLabel: "The points are released automatically on",
+      timeZone: "Danish time",
+      confirmOrDispute:
+        "If you got the help, confirm it on StudySwap, and the points are released now. If you did not, raise a dispute before then.",
+      link: "Open your agreements",
+      signOff: "Best regards,",
+      footer:
+        "This email was sent by StudySwap and cannot be answered. Use StudySwap to confirm or dispute.",
+    },
+  },
 } satisfies Texts;
