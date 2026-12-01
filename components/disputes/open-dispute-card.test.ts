@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { cardTitleId } from "@/components/confirm/card-title-id";
+import { DecidedElsewhereContext } from "@/components/moderation/decided-elsewhere";
 import { TextsProvider } from "@/components/texts/texts-provider";
 import { en } from "@/lib/texts/en";
 import type { OpenDisputeItem } from "@/lib/disputes";
@@ -26,9 +27,10 @@ const item: OpenDisputeItem = {
   post: { id: "44444444-4444-4444-8444-444444444444", title: "Math tutoring" },
 };
 
-function render(entry: OpenDisputeItem) {
+function render(entry: OpenDisputeItem, decidedElsewhere = false) {
   const card = createElement(OpenDisputeCard, { item: entry });
-  return renderToStaticMarkup(createElement(TextsProvider, { texts: en }, card));
+  const inList = createElement(DecidedElsewhereContext, { value: decidedElsewhere }, card);
+  return renderToStaticMarkup(createElement(TextsProvider, { texts: en }, inList));
 }
 
 describe("OpenDisputeCard", () => {
@@ -51,5 +53,15 @@ describe("OpenDisputeCard", () => {
     expect(html).toMatch(
       new RegExp(`<h2[^>]*id="${cardTitleId(item.agreementId)}"[^>]*tabindex="-1"`),
     );
+  });
+
+  it("F16, F22: a dispute decided elsewhere shows that it was decided, without the buttons", () => {
+    const html = render(item, true);
+
+    expect(html).toContain(en.dispute.refusal.notDisputed);
+    expect(html).not.toContain("The help was given");
+    expect(html).not.toContain("The help was not given");
+    // The card is dimmed like one the moderator decided here.
+    expect(html).toContain("data-handled");
   });
 });

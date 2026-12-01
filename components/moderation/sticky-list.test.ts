@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import { useDecidedElsewhere } from "./decided-elsewhere";
 import { type StickyItem, StickyList } from "./sticky-list";
 
 // Only the first render can run here, without a browser. That a card stays when a new
@@ -10,6 +11,11 @@ function render(items: StickyItem[]) {
   return renderToStaticMarkup(
     createElement(StickyList, { items, empty: "Nothing here", done: "No more here." }),
   );
+}
+
+// Prints what useDecidedElsewhere() gives inside the list.
+function Probe() {
+  return createElement("p", null, `decided elsewhere: ${useDecidedElsewhere()}`);
 }
 
 const card = (id: string): StickyItem => ({ id, node: createElement("p", null, `Card ${id}`) });
@@ -30,9 +36,9 @@ describe("StickyList", () => {
     expect(html).not.toContain("No more here.");
   });
 
-  it("F16, F21, F22: marks no card as decided when the server sends them all", () => {
-    const html = render([card("a")]);
+  it("F16, F21, F22: tells the actions in a card the server sends that it was not decided elsewhere", () => {
+    const html = render([{ id: "a", node: createElement(Probe) }]);
 
-    expect(html).not.toContain("data-decided");
+    expect(html).toContain("decided elsewhere: false");
   });
 });

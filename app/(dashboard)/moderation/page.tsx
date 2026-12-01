@@ -26,14 +26,14 @@ import { getOpenDisputes, type OpenDisputeItem } from "@/lib/disputes";
 import { getReportedPosts, type ReportedPostItem } from "@/lib/reports";
 
 // F21, F22: one reported post. After the moderator's decision StickyList keeps the card,
-// dimmed, with the receipt in the footer, until the page is loaded again. The header and
-// content fade when ModerationActions sets data-handled, or when StickyList sets
-// data-decided because the post was decided elsewhere; the footer does not.
+// dimmed, with the receipt in the footer, until the page is loaded again. ModerationActions
+// sets data-handled, also when the post was decided elsewhere, and the header and content
+// fade; the footer with the receipt does not.
 function ReportedPostCard({ item }: { item: ReportedPostItem }) {
   const count = item.reports.length;
   return (
     <Card className="group/card">
-      <CardHeader className="gap-2 transition-opacity group-has-data-handled/card:opacity-60 group-data-decided/item:opacity-60">
+      <CardHeader className="gap-2 transition-opacity group-has-data-handled/card:opacity-60">
         <div className="flex flex-wrap items-center gap-2">
           <PostTypeBadge type={item.type} />
           {item.status === "closed" ? <Badge variant="outline">Closed</Badge> : null}
@@ -49,7 +49,7 @@ function ReportedPostCard({ item }: { item: ReportedPostItem }) {
         <PostDescription text={item.description} />
         <AuthorLine name={item.authorName} programme={item.authorProgramme} />
       </CardHeader>
-      <CardContent className="transition-opacity group-has-data-handled/card:opacity-60 group-data-decided/item:opacity-60">
+      <CardContent className="transition-opacity group-has-data-handled/card:opacity-60">
         <h3 className="mb-2 text-sm font-medium">Reasons</h3>
         <ul className="flex flex-col gap-3">
           {item.reports.map((r) => (

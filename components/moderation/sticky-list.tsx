@@ -2,6 +2,7 @@
 
 import { type ReactNode, useState } from "react";
 
+import { DecidedElsewhereContext } from "@/components/moderation/decided-elsewhere";
 import { mergeKept } from "@/components/moderation/merge-kept";
 
 export type StickyItem = { id: string; node: ReactNode };
@@ -11,10 +12,11 @@ export type StickyItem = { id: string; node: ReactNode };
 // the server's list drops a card the moment the moderator decides it. This list keeps
 // the card, in its place, so the actions in it keep their state: the card stays dimmed
 // with the receipt, and the list does not jump under the mouse. A card the server no
-// longer sends gets data-decided, and the cards dim on it, so one that was decided
-// elsewhere is dimmed too: by another moderator, or because removing a post closed its
-// dispute (F22). Its buttons still work, and a click gives the refusal that says it was
-// decided. Loading the page again starts from the server's list, so decided cards are gone.
+// longer sends, but the moderator did not decide here, was decided elsewhere: by another
+// moderator, or because removing a post decided its disputes (F22). The list tells the
+// actions in that card through DecidedElsewhereContext, and they dim it and show what a
+// click would have said, in place of the buttons. Loading the page again starts from the
+// server's list, so decided cards are gone.
 export function StickyList({
   items,
   empty,
@@ -42,12 +44,10 @@ export function StickyList({
     <>
       <ul className="flex flex-col gap-4">
         {kept.map((item) => (
-          <li
-            key={item.id}
-            className="group/item"
-            data-decided={sent.has(item.id) ? undefined : true}
-          >
-            {item.node}
+          <li key={item.id}>
+            <DecidedElsewhereContext value={!sent.has(item.id)}>
+              {item.node}
+            </DecidedElsewhereContext>
           </li>
         ))}
       </ul>

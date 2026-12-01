@@ -5,6 +5,7 @@ import { useId, useState, useTransition } from "react";
 import { type DisputeResolutionResult, rejectDispute, upholdDispute } from "@/app/actions/disputes";
 import { cardTitleId } from "@/components/confirm/card-title-id";
 import { useAnswerFocus, useConfirmFocus } from "@/components/confirm/use-confirm-focus";
+import { useDecidedElsewhere } from "@/components/moderation/decided-elsewhere";
 import { useTexts } from "@/components/texts/texts-provider";
 import { Button } from "@/components/ui/button";
 import type { DisputeOutcome } from "@/domain/dispute";
@@ -43,7 +44,11 @@ export function DisputeActions({ agreementId }: { agreementId: string }) {
   const [chosen, setChosen] = useState<DisputeOutcome | null>(null);
   // The choice the moderator pressed last, so focus goes back to that button on Back.
   const [lastChosen, setLastChosen] = useState<DisputeOutcome | null>(null);
-  const { safeRef, triggerRef } = useConfirmFocus(chosen !== null);
+  // Decided elsewhere while the page was open, see StickyList. Then an open question goes
+  // away by itself, as in AgreementActions.
+  const decidedElsewhere = useDecidedElsewhere();
+  const confirming = chosen !== null && !decidedElsewhere;
+  const { safeRef, triggerRef } = useConfirmFocus(confirming);
   const explanationId = useId();
   const [answer, setAnswer] = useState<{
     outcome: DisputeOutcome;
@@ -52,15 +57,21 @@ export function DisputeActions({ agreementId }: { agreementId: string }) {
   useAnswerFocus(answer, cardTitleId(agreementId));
   const texts = useTexts().dispute;
 
-  // NF1: the server answers with a code, and the text is chosen here.
+  const decided = answer !== null && (answer.result.ok || DECIDED.includes(answer.result.code));
+  // Decided elsewhere, not here: the buttons give way to what a click would have said. Not
+  // while an action runs, because the new list can come just before its own answer. Not
+  // announced: it appears after the moderator's action on another card, whose title then
+  // has focus and whose receipt is read.
+  const goneElsewhere = decidedElsewhere && !decided && !isPending;
+
+  // NF1: the server answers with a code, and the text is chosen here. An earlier refusal
+  // is left out once the dispute was decided elsewhere.
   const message =
-    answer === null
+    answer === null || goneElsewhere
       ? null
       : answer.result.ok
         ? texts.done[answer.outcome]
         : texts.refusal[answer.result.code];
-
-  const decided = answer !== null && (answer.result.ok || DECIDED.includes(answer.result.code));
 
   // The confirmation closes before the call, as in ModerationActions, AgreementActions
   // and ClosePostButton.
@@ -73,8 +84,10 @@ export function DisputeActions({ agreementId }: { agreementId: string }) {
 
   return (
     // data-handled dims the card: see OpenDisputeCard.
-    <div className="flex flex-col gap-2" data-handled={decided || undefined}>
-      {decided ? null : chosen === null ? (
+    <div className="flex flex-col gap-2" data-handled={decided || decidedElsewhere || undefined}>
+      {decided ? null : goneElsewhere ? (
+        <p className="text-sm text-muted-foreground">{texts.refusal.notDisputed}</p>
+      ) : chosen === null || decidedElsewhere ? (
         <div className="flex flex-wrap gap-2">
           {(["rejected", "upheld"] as const).map((outcome) => (
             <Button

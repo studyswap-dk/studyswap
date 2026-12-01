@@ -15,14 +15,13 @@ import type { OpenDisputeItem } from "@/lib/disputes";
 import { pointUnit } from "@/lib/point-unit";
 
 // F16: one open dispute as the moderator sees it. After the decision StickyList keeps the
-// card, dimmed, with the receipt in the footer, until the page is loaded again. The header
-// and content fade when DisputeActions sets data-handled, or when StickyList sets
-// data-decided because the dispute was decided elsewhere, for example by removing the
-// post (F22); the footer does not.
+// card, dimmed, with the receipt in the footer, until the page is loaded again.
+// DisputeActions sets data-handled, also when the dispute was decided elsewhere, and the
+// header and content fade; the footer with the receipt does not.
 export function OpenDisputeCard({ item }: { item: OpenDisputeItem }) {
   return (
     <Card className="group/card">
-      <CardHeader className="gap-3 transition-opacity group-has-data-handled/card:opacity-60 group-data-decided/item:opacity-60 sm:flex-row sm:items-start sm:justify-between">
+      <CardHeader className="gap-3 transition-opacity group-has-data-handled/card:opacity-60 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 flex-col gap-2">
           <CardTitle
             id={cardTitleId(item.agreementId)}
@@ -45,7 +44,7 @@ export function OpenDisputeCard({ item }: { item: OpenDisputeItem }) {
           </span>
         </p>
       </CardHeader>
-      <CardContent className="flex flex-col gap-3 text-sm transition-opacity group-has-data-handled/card:opacity-60 group-data-decided/item:opacity-60">
+      <CardContent className="flex flex-col gap-3 text-sm transition-opacity group-has-data-handled/card:opacity-60">
         <dl className="grid gap-1 sm:grid-cols-[auto_1fr] sm:gap-x-4">
           <dt className="text-muted-foreground">Marked as given</dt>
           <dd>
