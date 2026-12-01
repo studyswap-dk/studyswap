@@ -30,9 +30,11 @@ export function useConfirmFocus(confirming: boolean) {
 // on from there. Not to the <output> with the answer: it is a live region, and a screen
 // reader could then read the answer twice, once for the focus and once for the update.
 // The title gets the id from cardTitleId() and tabIndex={-1}, so it can take focus
-// without being a stop for Tab. A cleared answer (null) moves nothing.
+// without being a stop for Tab. A cleared answer (null) moves nothing. preventScroll,
+// because the title of a tall card may be above the screen while the student clicked
+// at its bottom, and the page must not jump under the mouse. The next Tab scrolls.
 export function useAnswerFocus(answer: unknown, titleId: string) {
   useEffect(() => {
-    if (answer !== null) document.getElementById(titleId)?.focus();
+    if (answer !== null) document.getElementById(titleId)?.focus({ preventScroll: true });
   }, [answer, titleId]);
 }

@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+import { cardTitleId } from "@/components/confirm/card-title-id";
 import { TextsProvider } from "@/components/texts/texts-provider";
 import { en } from "@/lib/texts/en";
 import type { OpenDisputeItem } from "@/lib/disputes";
@@ -41,5 +42,14 @@ describe("OpenDisputeCard", () => {
     expect(html).toContain("The help was given");
     expect(html).toContain("The help was not given");
     expect(html).toContain('href="/posts/44444444-4444-4444-8444-444444444444"');
+  });
+
+  it("F16: the title can take focus, so DisputeActions can move focus there after the decision", () => {
+    const html = render(item);
+
+    // The <h2> itself, with both the id useAnswerFocus looks for and tabIndex -1.
+    expect(html).toMatch(
+      new RegExp(`<h2[^>]*id="${cardTitleId(item.agreementId)}"[^>]*tabindex="-1"`),
+    );
   });
 });
