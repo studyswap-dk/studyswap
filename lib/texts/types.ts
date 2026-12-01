@@ -1,5 +1,5 @@
 // NF1: the shape of the texts the user interface shows after an action: why it was
-// refused, or that it succeeded. The rules in domain/ and lib/ return codes, and every
+// refused, or that it succeeded. Also the mails an action sends to the other party. The rules in domain/ and lib/ return codes, and every
 // code needs a text here, so typecheck fails if a code is added without one. A second
 // language is a second object of this type, see lib/texts/index.ts.
 import type { PartyAction } from "@/domain/agreement";
@@ -72,5 +72,26 @@ export type Texts = {
   dispute: {
     refusal: Record<DisputeResolutionRefusal | "failed", string>;
     done: Record<DisputeOutcome, string>;
+  };
+  // NF5.2: the mails the app sends. They are never shown in the browser, but live here so
+  // a second language is one file, see lib/mail/.
+  mail: {
+    // F13, F15: to the receiver when the helper marks the help as given. lib/mail builds
+    // both the HTML and the plain text from these, so the two say the same.
+    helpGiven: {
+      subject: string;
+      // {receiver}
+      greeting: string;
+      greetingUnnamed: string;
+      // {helper}, {title}
+      marked: string;
+      unnamedHelper: string;
+      releaseLabel: string;
+      timeZone: string;
+      confirmOrDispute: string;
+      link: string;
+      signOff: string;
+      footer: string;
+    };
   };
 };

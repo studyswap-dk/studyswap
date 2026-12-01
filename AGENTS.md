@@ -164,7 +164,7 @@ Before a task is done, run `lint`, `format`, `typecheck` and `test`, and `test:i
 
 **Login**
 - Login uses Neon Auth, which is managed Better Auth, through `@neondatabase/auth`, with a one-time code sent by email and no passwords
-- Neon Auth sends the login emails itself. The app never sends them and does not need an email API key
+- Neon Auth sends the login emails itself. The app never sends them. The app sends one mail of its own, to the receiver when the helper marks the help as given (NF5.2), through Resend's API with `RESEND_API_KEY`, see `docs/mail.md`
 - Only student addresses of the form `<student number>@post.au.dk` may sign up. On `dev.studyswap.dk`, the addresses in `EXTRA_ALLOWED_EMAILS` may too, never in production. Check addresses with `normalizeSignInEmail()` from `lib/auth/allowed-email.ts`, never with `normalizeStudentEmail()` directly. See `docs/login-and-authentication.md`
 
 **Test data**
@@ -188,6 +188,7 @@ Before a task is done, run `lint`, `format`, `typecheck` and `test`, and `test:i
 - Use the components in `components/ui/` before writing new ones, and style with Tailwind classes and the theme tokens in `app/globals.css`. Do not add CSS modules or separate stylesheets, and do not hard-code colours, so light and dark themes keep working
 - Show dates and times with the functions in `lib/dates.ts`, never with `toLocaleString()` or `Intl.DateTimeFormat` directly. The server runs in UTC, and students read Danish time
 - The texts shown after an action, both refusals and confirmations, live in `lib/texts/en.ts`, with a text for every code. Components read them with `useTexts()` from `components/texts/texts-provider.tsx`, never by importing a language file, so a second language only changes the root layout. Fill numbers into a text with `fill()` from `lib/texts/fill.ts`. Other UI text is still written in the components
+- A mail to a student is sent after the response with `after()` from `next/server`, only when the action succeeded, and never fails the action. Its words live in `lib/texts/en.ts` under `mail`, and every value a student wrote is escaped with `escapeHtml()` from `lib/mail/help-given-mail.ts` before it goes into the HTML. See `docs/mail.md`
 - A page where the other student can change what is shown, such as a new message, proposal or agreement state, gets `<LiveUpdates />` from `components/live-updates/live-updates.tsx` once, so the change appears without reloading (NF5.1). Never write a second timer or call `router.refresh()` on a schedule anywhere else, and add the page to the table in `docs/live-updates.md`
 
 **Git and pull requests**
