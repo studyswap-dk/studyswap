@@ -59,10 +59,10 @@ async function moderate(postId: unknown, action: ModerationAction): Promise<Mode
     return { ok: false, code: "failed" };
   }
 
-  // Only after success, when the card leaves the list. After a refusal the card stays
-  // with the message, so the moderator learns that the post was handled in another tab
-  // or by another moderator. The list is current again the next time it is loaded.
-  if (result.ok) revalidatePath("/moderation");
+  // /moderation is not drawn again: the card stays, dimmed, with the receipt where the
+  // moderator clicked, and the list does not jump under the mouse. After a refusal the
+  // card stays too, with the reason. The list is current again the next time it is
+  // loaded. See the rule about messages after an action in AGENTS.md.
   if (result.ok && action === "remove") {
     // The removed post disappears from the list of posts, its own page and the
     // conversations, and its proposals and agreements change.

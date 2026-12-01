@@ -68,7 +68,8 @@ export function DisputeActions({ agreementId }: { agreementId: string }) {
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    // data-handled dims the card: see OpenDisputeCard.
+    <div className="flex flex-col gap-2" data-handled={decided || undefined}>
       {decided ? null : chosen === null ? (
         <div className="flex flex-wrap gap-2">
           {(["rejected", "upheld"] as const).map((outcome) => (

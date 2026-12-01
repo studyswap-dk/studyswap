@@ -70,8 +70,9 @@ describe.each(DECISIONS)("$name", ({ action, outcome }) => {
       true,
       expect.any(Date),
     );
-    // The card leaves the moderation page, and the points move for both parties.
-    expect(revalidated()).toEqual(["/agreements", "/moderation", "/points"]);
+    // The points move for both parties. /moderation is not drawn again: the card stays,
+    // dimmed, with the receipt.
+    expect(revalidated()).toEqual(["/agreements", "/points"]);
   });
 
   it("F16: checks the session before it looks at the id", async () => {

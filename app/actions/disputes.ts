@@ -30,9 +30,10 @@ async function decideDispute(
     return { ok: false, code: "failed" };
   }
 
-  // After a refusal the card stays, so the moderator sees why.
+  // /moderation is not drawn again: the card stays, dimmed, with the receipt, as after a
+  // refusal. The list is current again the next time it is loaded. The points move for
+  // both parties, so their pages are drawn again.
   if (result.ok) {
-    revalidatePath("/moderation");
     revalidatePath("/agreements");
     revalidatePath("/points");
   }

@@ -32,7 +32,7 @@ const BUTTONS: Record<
 };
 
 // The refusals that mean the post was already handled, in another tab or by another
-// moderator. Nothing more can be done with it, so the buttons are hidden.
+// moderator.
 type RefusalCode = Extract<ModerationResult, { ok: false }>["code"];
 const HANDLED: readonly RefusalCode[] = ["postNotFound", "noOpenReports"];
 
@@ -58,7 +58,9 @@ export function ModerationActions({ postId }: { postId: string }) {
         ? texts.done[answer.action]
         : texts.refusal[answer.result.code];
 
-  const handled = answer !== null && !answer.result.ok && HANDLED.includes(answer.result.code);
+  // After a success, or a refusal that means someone else got there first, nothing more can
+  // be done with the post, so the buttons are hidden and the card is dimmed.
+  const handled = answer !== null && (answer.result.ok || HANDLED.includes(answer.result.code));
 
   function run(action: ModerationAction) {
     setPressed(action);
@@ -69,7 +71,8 @@ export function ModerationActions({ postId }: { postId: string }) {
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    // data-handled dims the card: see ReportedPostCard on /moderation.
+    <div className="flex flex-col gap-2" data-handled={handled || undefined}>
       {handled ? null : (
         <div className="flex flex-wrap gap-2">
           {confirmRemove ? (
