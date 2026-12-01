@@ -370,11 +370,11 @@ export async function getReceivedProposals(userId: string): Promise<ProposalList
 // F9, NF5: how many proposals on the student's posts wait for their answer, for the number
 // at Proposals in the navigation. The caller passes a userId from requireStudent() in this
 // request.
-export async function countWaitingProposals(userId: string): Promise<number> {
-  const [{ waiting }] = await db
-    .select({ waiting: count() })
+export async function countPendingProposals(userId: string): Promise<number> {
+  const [{ pending }] = await db
+    .select({ pending: count() })
     .from(proposal)
     .innerJoin(post, eq(proposal.postId, post.id))
     .where(and(eq(post.authorId, userId), eq(proposal.status, "pending")));
-  return waiting;
+  return pending;
 }

@@ -7,10 +7,10 @@ import type { CurrentUserProfile } from "@/lib/current-user";
 
 export function DashboardNav({
   user,
-  waitingProposals,
+  pendingProposals,
 }: {
   user: CurrentUserProfile | null;
-  waitingProposals: number;
+  pendingProposals: number;
 }) {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
@@ -28,7 +28,7 @@ export function DashboardNav({
 
         <DashboardNavigation
           isModerator={user?.isModerator ?? false}
-          waitingProposals={waitingProposals}
+          pendingProposals={pendingProposals}
         />
 
         <ProfileMenu user={user} />

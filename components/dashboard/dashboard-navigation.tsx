@@ -59,10 +59,10 @@ function isActivePath(pathname: string, href: string) {
 
 // F9, NF5: the proposals waiting for the student's answer, read by a screen reader as part
 // of the link or the menu button, so the number is not read on its own.
-function waitingText(waiting: number) {
-  return waiting === 1
+function pendingText(pending: number) {
+  return pending === 1
     ? "1 proposal waiting for your answer"
-    : `${waiting} proposals waiting for your answer`;
+    : `${pending} proposals waiting for your answer`;
 }
 
 function NavigationLink({
@@ -72,7 +72,7 @@ function NavigationLink({
   pathname,
   onNavigate,
   mobile = false,
-  waiting = 0,
+  pending = 0,
 }: {
   href: string;
   label: string;
@@ -81,7 +81,7 @@ function NavigationLink({
   onNavigate?: () => void;
   mobile?: boolean;
   // Only for Proposals. 0 shows nothing.
-  waiting?: number;
+  pending?: number;
 }) {
   const isActive = isActivePath(pathname, href);
 
@@ -102,7 +102,7 @@ function NavigationLink({
     >
       <Icon data-icon="inline-start" aria-hidden="true" />
       {label}
-      {waiting > 0 ? (
+      {pending > 0 ? (
         <>
           {/* Inverted on the active link, which is already the primary colour. */}
           <span
@@ -115,9 +115,9 @@ function NavigationLink({
                 : "bg-primary text-primary-foreground",
             )}
           >
-            {waiting}
+            {pending}
           </span>
-          <span className="sr-only">, {waitingText(waiting)}</span>
+          <span className="sr-only">, {pendingText(pending)}</span>
         </>
       ) : null}
     </Button>
@@ -126,10 +126,10 @@ function NavigationLink({
 
 export function DashboardNavigation({
   isModerator,
-  waitingProposals,
+  pendingProposals,
 }: {
   isModerator: boolean;
-  waitingProposals: number;
+  pendingProposals: number;
 }) {
   const pathname = usePathname();
   const items = isModerator ? [...navigation, moderationItem] : navigation;
@@ -146,7 +146,7 @@ export function DashboardNavigation({
             key={item.href}
             {...item}
             pathname={pathname}
-            waiting={item.href === "/proposals" ? waitingProposals : 0}
+            pending={item.href === "/proposals" ? pendingProposals : 0}
           />
         ))}
 
@@ -184,8 +184,8 @@ export function DashboardNavigation({
               variant="ghost"
               size="icon"
               aria-label={
-                waitingProposals > 0
-                  ? `Open navigation menu, ${waitingText(waitingProposals)}`
+                pendingProposals > 0
+                  ? `Open navigation menu, ${pendingText(pendingProposals)}`
                   : "Open navigation menu"
               }
               className="relative xl:hidden"
@@ -195,7 +195,7 @@ export function DashboardNavigation({
           <Menu aria-hidden="true" />
           {/* Below xl the links are in the menu, so a dot on the button says that a
               proposal waits, before the menu is opened. */}
-          {waitingProposals > 0 ? (
+          {pendingProposals > 0 ? (
             <span
               aria-hidden="true"
               className="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary"
@@ -237,7 +237,7 @@ export function DashboardNavigation({
                 pathname={pathname}
                 onNavigate={() => setIsMobileMenuOpen(false)}
                 mobile
-                waiting={item.href === "/proposals" ? waitingProposals : 0}
+                pending={item.href === "/proposals" ? pendingProposals : 0}
               />
             ))}
             <Separator className="my-2" />

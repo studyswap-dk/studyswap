@@ -7,7 +7,7 @@ import { AGREEMENT_DURATION_DAYS } from "@/domain/agreement";
 import { INITIAL_POINTS } from "@/domain/point-account";
 import {
   acceptProposal,
-  countWaitingProposals,
+  countPendingProposals,
   declineProposal,
   getReceivedProposals,
   getSentProposals,
@@ -117,8 +117,8 @@ describe("proposals against the database", () => {
     // Sent by the student, so it waits for the other student's answer, not theirs.
     await send(theirPost, student.id, NOW);
 
-    expect(await countWaitingProposals(student.id)).toBe(1);
-    expect(await countWaitingProposals(otherStudent.id)).toBe(1);
+    expect(await countPendingProposals(student.id)).toBe(1);
+    expect(await countPendingProposals(otherStudent.id)).toBe(1);
   });
 
   it("F8, F9: the proposals waiting for an answer come first, then the newest", async () => {

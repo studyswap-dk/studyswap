@@ -64,8 +64,9 @@ export function PostsList({ posts, search }: PostsListProps) {
       <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {items.map((post) => (
           <li key={post.id}>
-            {/* The title is the link, and it covers the whole card, so the card is one
-                link for screen readers and can be clicked anywhere. */}
+            {/* The title is the link, and it covers the whole card, so the card can be
+                clicked anywhere. On the student's own posts the badge for waiting
+                proposals is a second link, lifted above the title's cover. */}
             <Card className="relative h-full gap-5 transition-shadow focus-within:ring-3 focus-within:ring-ring/40 hover:shadow-md">
               <CardHeader className="gap-3">
                 <div className="flex items-center justify-between gap-3">
@@ -102,20 +103,20 @@ export function PostsList({ posts, search }: PostsListProps) {
                 <div className="mt-auto flex items-end justify-between gap-3 border-t pt-4">
                   <AuthorLine name={post.authorName} programme={post.authorProgramme} />
                   {/* F9 and F10 on the student's own posts, F18 on everyone else's. Never
-                      both, so the bottom of every card is one line high. */}
+                      both. On a narrow card the two badges may wrap to a second line. */}
                   {post.conversationCount !== null ? (
                     <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
-                      {post.waitingProposalCount ? (
+                      {post.pendingProposalCount ? (
                         <Link
                           href="/proposals"
                           className={cn(
                             badgeVariants(),
-                            "outline-none hover:bg-primary/90 focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                            "relative z-10 outline-none hover:bg-primary/90 focus-visible:ring-[3px] focus-visible:ring-ring/50",
                           )}
                         >
-                          {post.waitingProposalCount === 1
+                          {post.pendingProposalCount === 1
                             ? "1 proposal waiting"
-                            : `${post.waitingProposalCount} proposals waiting`}
+                            : `${post.pendingProposalCount} proposals waiting`}
                         </Link>
                       ) : null}
                       <Badge variant="secondary">
