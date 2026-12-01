@@ -188,6 +188,7 @@ Before a task is done, run `lint`, `format`, `typecheck` and `test`, and `test:i
 - Use the components in `components/ui/` before writing new ones, and style with Tailwind classes and the theme tokens in `app/globals.css`. Do not add CSS modules or separate stylesheets, and do not hard-code colours, so light and dark themes keep working
 - Show dates and times with the functions in `lib/dates.ts`, never with `toLocaleString()` or `Intl.DateTimeFormat` directly. The server runs in UTC, and students read Danish time
 - The texts shown after an action, both refusals and confirmations, live in `lib/texts/en.ts`, with a text for every code. Components read them with `useTexts()` from `components/texts/texts-provider.tsx`, never by importing a language file, so a second language only changes the root layout. Fill numbers into a text with `fill()` from `lib/texts/fill.ts`. Other UI text is still written in the components
+- A page where the other student can change what is shown, such as a new message, proposal or agreement state, gets `<LiveUpdates />` from `components/live-updates/live-updates.tsx` once, so the change appears without reloading (NF5.1). Never write a second timer or call `router.refresh()` on a schedule anywhere else, and add the page to the table in `docs/live-updates.md`
 
 **Git and pull requests**
 - Branch from `dev`. Name branches `type/short-description` in lowercase, without æ, ø and å. Types: `feature`, `fix`, `chore`, `docs`, `ci`

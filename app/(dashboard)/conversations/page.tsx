@@ -3,7 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 
 import { ConversationItem } from "@/components/conversation/conversation-item";
-import { ConversationUpdates } from "@/components/conversation/conversation-updates";
+import { LiveUpdates } from "@/components/live-updates/live-updates";
 import { PageHeader } from "@/components/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyTitle } from "@/components/ui/empty";
@@ -19,7 +19,7 @@ export default async function ConversationsPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <ConversationUpdates />
+      <LiveUpdates />
       <PageHeader
         eyebrow="Conversations"
         title="Conversations"
