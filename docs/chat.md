@@ -52,17 +52,12 @@ To link to a conversation from a proposal or an agreement, link to `/posts/[post
 | `components/conversation/conversation-list.tsx` | The author's list on a post |
 | `components/conversation/conversation-item.tsx` | One conversation in a list, with `Item` from shadcn/ui. Used on the post and in `/conversations` |
 | `app/(dashboard)/conversations/page.tsx` | All the student's conversations |
-| `components/conversation/use-conversation-updates.ts` | How new messages arrive, see below |
-| `components/conversation/conversation-updates.tsx` | Puts `useConversationUpdates()` on a page, where a new message can arrive |
+| `components/live-updates/live-updates.tsx` | Keeps the page up to date, so new messages arrive, see below and [Live updates](live-updates.md) |
 | `lib/dates.ts` | Dates and times in Danish time, `Europe/Copenhagen` |
 
 ## How new messages arrive
 
-The student's own message is shown at once with `useOptimistic`, before the server has saved it. Messages from the other party arrive because `useConversationUpdates()` asks the server again every 5 seconds while the tab is visible, and once more when the student returns to the tab. It runs at most once per page, through `<ConversationUpdates />`, and only where a new message can arrive: always on `/conversations`, in the post layout for the author, so the list follows too, and for anyone else once their conversation has started. A student who only reads a post does not ask the server every 5 seconds, because nothing can arrive before they write. `MessageScroller` follows new messages while the student is at the bottom, and shows a button to jump to the newest when they have scrolled up. A student who sends a message is taken to the bottom. No message is marked with `scrollAnchor`: it pins the message to the top of the box, which suits an AI chat where a reply is written below the question, not a conversation between two students.
-
-Every refresh renders the whole route on the server again, including the navigation, so each open tab makes a few queries to Neon every 5 seconds. That is the price of not having Realtime yet.
-
-`useConversationUpdates()` is the only place that decides how new messages arrive. Neon Realtime, which is in beta, is not used yet: nothing reads `NEON_REALTIME_URL` or `NEON_REALTIME_SECRET`, so setting them changes nothing today. The plan is that the server sends a signal without the message text when a message is saved, and the hook calls `router.refresh()` on it instead of every 5 seconds, so messages are still read through the same checks. The Neon integration in Vercel does not set the variables, so they must then be set by hand, for Production and for Preview on the Git branch `dev` only, never for all previews, because each preview has its own Neon branch. Previews without them go on asking every 5 seconds.
+The student's own message is shown at once with `useOptimistic`, before the server has saved it. Messages from the other party arrive because `<LiveUpdates />` asks the server again every 5 seconds while the tab is visible, and once more when the student returns to the tab. It is on `/conversations`, in the post layout for the author, so the list follows too, and for anyone else once their conversation has started. A student who only reads a post does not ask the server every 5 seconds, because nothing can arrive before they write. How it works, what it costs and the plan for Neon Realtime are in [Live updates](live-updates.md), because `/proposals` and `/agreements` use it too. `MessageScroller` follows new messages while the student is at the bottom, and shows a button to jump to the newest when they have scrolled up. A student who sends a message is taken to the bottom. No message is marked with `scrollAnchor`: it pins the message to the top of the box, which suits an AI chat where a reply is written below the question, not a conversation between two students.
 
 ## Testing locally
 

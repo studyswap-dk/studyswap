@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
 import { ConversationList } from "@/components/conversation/conversation-list";
-import { ConversationUpdates } from "@/components/conversation/conversation-updates";
+import { LiveUpdates } from "@/components/live-updates/live-updates";
 import { AuthorLine } from "@/components/posts/author-line";
 import { ClosePostButton } from "@/components/posts/close-post-button";
 import { PostDescription } from "@/components/posts/post-description";
@@ -70,8 +70,8 @@ export default async function PostLayout({ children, params }: LayoutProps<"/pos
   return (
     <div className="flex h-[calc(100dvh-8rem)] min-h-[34rem] flex-col gap-4 sm:h-[calc(100dvh-9rem)]">
       {/* For the author here and not in the conversation, so the list is kept up to date
-          too. For anyone else the page below decides, see ConversationUpdates. */}
-      {conversations ? <ConversationUpdates /> : null}
+          too. For anyone else the page below decides, see LiveUpdates. */}
+      {conversations ? <LiveUpdates /> : null}
       <Link
         href="/posts"
         className={cn(

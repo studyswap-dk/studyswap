@@ -1,0 +1,38 @@
+# Live updates
+
+When one student acts, the other student sees it without reloading the page. NF5 names the actions: sending, accepting or declining a proposal, and marking the help done or confirming it. NF5.1 sets the limit at 10 seconds. New messages in a conversation (F10) arrive the same way. The app does this by asking the server again every 5 seconds on the pages where the other student can change what is shown.
+
+## How it works
+
+`useLiveUpdates()` in `components/live-updates/use-live-updates.ts` calls `router.refresh()` every 5 seconds while the tab is visible, and once more when the student comes back to the tab. `router.refresh()` renders the page on the server again, so the changes arrive as props from the same functions in `lib/` as on the first load, through the same checks. There is no API route and no `fetch` in the browser. What the student is typing, and where they have scrolled, is kept.
+
+A tab in the background does not ask the server. 5 seconds leaves room inside the 10 seconds of NF5.1 for a slow call, such as the first one after the database has slept.
+
+`<LiveUpdates />` in `components/live-updates/live-updates.tsx` puts the hook on a page. It renders nothing. Server Components cannot call a hook, so a page uses the component.
+
+## Where it is used
+
+Once per page, and only where the other student can change what the page shows. A page with two would ask the server twice.
+
+| Page | Who | What can change |
+|---|---|---|
+| `/conversations` | Any student | New messages in any of their conversations (F10) |
+| `/posts/[postId]`, in the layout | The author | The list of conversations and the open conversation (F10) |
+| `/posts/[postId]` | Anyone but the author, once their conversation has started | New messages from the author (F10). Before the first message nothing can arrive, because only they can start the conversation, so a student who only reads a post does not ask the server |
+| `/posts/[postId]/conversations/[participantId]` | The participant, once the conversation has started | New messages from the author. For the author, the layout does it |
+| `/proposals` | Any student | A proposal arrives, or is accepted, declined or withdrawn (F8, F9) |
+| `/agreements` | Any student | The other party marks the help done, confirms, cancels or disputes (F11 to F15). An agreement that expires or is released automatically also changes, because the rules are evaluated when the data is read |
+
+A new page where the other student can change what is shown gets `<LiveUpdates />`, and a row in this table.
+
+## What it costs
+
+Every refresh renders the whole route on the server again, including the navigation, so each open tab makes a few queries to Neon every 5 seconds. That is the price of not having Realtime yet.
+
+## Neon Realtime
+
+`useLiveUpdates()` is the only place that decides how changes arrive. Neon Realtime, which is in beta, is not used yet: nothing reads `NEON_REALTIME_URL` or `NEON_REALTIME_SECRET`, so setting them changes nothing today. The plan is that the server sends a signal without any content when something is saved, and the hook calls `router.refresh()` on it instead of every 5 seconds, so the data are still read through the same checks. The Neon integration in Vercel does not set the variables, so they must then be set by hand, for Production and for Preview on the Git branch `dev` only, never for all previews, because each preview has its own Neon branch. Previews without them go on asking every 5 seconds.
+
+## Testing locally
+
+Start the development server with `pnpm run dev` and sign in as two students in separate browser profiles. As the first, create a post and open `/proposals`. As the second, send a proposal on that post. The proposal appears for the first within 5 seconds without reloading. The same goes for `/agreements` when the helper marks the help done.

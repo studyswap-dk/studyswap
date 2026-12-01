@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
-import { ConversationUpdates } from "@/components/conversation/conversation-updates";
+import { LiveUpdates } from "@/components/live-updates/live-updates";
 import { ConversationView } from "@/components/conversation/conversation-view";
 import { Empty, EmptyDescription, EmptyTitle } from "@/components/ui/empty";
 import { getMyConversation } from "@/lib/conversations";
@@ -35,7 +35,7 @@ export default async function PostPage({ params }: PageProps<"/posts/[postId]">)
   if (!conversation) notFound();
   return (
     <>
-      {conversation.messages.length > 0 ? <ConversationUpdates /> : null}
+      {conversation.messages.length > 0 ? <LiveUpdates /> : null}
       <ConversationView conversation={conversation} currentUserId={user.id} now={new Date()} />
     </>
   );
