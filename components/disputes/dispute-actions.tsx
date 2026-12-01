@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 
 import { type DisputeResolutionResult, rejectDispute, upholdDispute } from "@/app/actions/disputes";
 import { useConfirmFocus } from "@/components/confirm/use-confirm-focus";
@@ -48,6 +48,13 @@ export function DisputeActions({ agreementId }: { agreementId: string }) {
     outcome: DisputeOutcome;
     result: DisputeResolutionResult;
   } | null>(null);
+  // The buttons are disabled while the action runs, so focus has nowhere to go. When the
+  // answer comes, focus moves to it, so a keyboard user goes on from this card instead of
+  // from the top of the page, and a screen reader reads the receipt or the reason.
+  const outputRef = useRef<HTMLOutputElement>(null);
+  useEffect(() => {
+    if (answer !== null) outputRef.current?.focus();
+  }, [answer]);
   const texts = useTexts().dispute;
 
   // NF1: the server answers with a code, and the text is chosen here.
@@ -60,10 +67,12 @@ export function DisputeActions({ agreementId }: { agreementId: string }) {
 
   const decided = answer !== null && (answer.result.ok || DECIDED.includes(answer.result.code));
 
+  // The confirmation closes before the call, as in ModerationActions, AgreementActions
+  // and ClosePostButton.
   function run(outcome: DisputeOutcome) {
+    setChosen(null);
     startTransition(async () => {
       setAnswer({ outcome, result: await CHOICES[outcome].run(agreementId) });
-      setChosen(null);
     });
   }
 
@@ -84,7 +93,7 @@ export function DisputeActions({ agreementId }: { agreementId: string }) {
                 setLastChosen(outcome);
               }}
             >
-              {CHOICES[outcome].label}
+              {isPending && outcome === lastChosen ? "Saving..." : CHOICES[outcome].label}
             </Button>
           ))}
         </div>
@@ -97,7 +106,7 @@ export function DisputeActions({ agreementId }: { agreementId: string }) {
               aria-describedby={explanationId}
               onClick={() => run(chosen)}
             >
-              {isPending ? "Saving..." : CHOICES[chosen].confirm}
+              {CHOICES[chosen].confirm}
             </Button>
             <Button
               ref={safeRef}
@@ -118,6 +127,8 @@ export function DisputeActions({ agreementId }: { agreementId: string }) {
       )}
       {/* Always in the page, so a screen reader announces the message. */}
       <output
+        ref={outputRef}
+        tabIndex={-1}
         aria-live="polite"
         className={
           answer?.result.ok === false

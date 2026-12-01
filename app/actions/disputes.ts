@@ -30,10 +30,11 @@ async function decideDispute(
     return { ok: false, code: "failed" };
   }
 
-  // /moderation is not drawn again: the card stays, dimmed, with the receipt, as after a
-  // refusal. The list is current again the next time it is loaded. The points move for
-  // both parties, so their pages are drawn again.
+  // Only after success. The dispute leaves the list, and the points move for both
+  // parties. StickyList keeps the decided card on /moderation, dimmed, with the receipt,
+  // until the page is loaded again. After a refusal the card stays with the reason.
   if (result.ok) {
+    revalidatePath("/moderation");
     revalidatePath("/agreements");
     revalidatePath("/points");
   }

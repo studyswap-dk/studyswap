@@ -13,9 +13,10 @@ import { formatDateTime } from "@/lib/dates";
 import type { OpenDisputeItem } from "@/lib/disputes";
 import { pointUnit } from "@/lib/point-unit";
 
-// F16: one open dispute as the moderator sees it. After the decision the card stays,
-// dimmed, with the receipt in the footer, until the page is loaded again. DisputeActions
-// sets data-handled, and the header and content fade; the footer with the receipt does not.
+// F16: one open dispute as the moderator sees it. After the decision StickyList keeps the
+// card, dimmed, with the receipt in the footer, until the page is loaded again.
+// DisputeActions sets data-handled, and the header and content fade; the footer with the
+// receipt does not.
 export function OpenDisputeCard({ item }: { item: OpenDisputeItem }) {
   return (
     <Card className="group/card">

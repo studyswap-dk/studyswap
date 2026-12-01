@@ -206,6 +206,7 @@ describe("removeReportedPost", () => {
       "/(dashboard)/posts/[postId] layout",
       "/agreements",
       "/conversations",
+      "/moderation",
       "/points",
       "/posts",
       "/proposals",
@@ -214,12 +215,12 @@ describe("removeReportedPost", () => {
 });
 
 describe("dismissReports", () => {
-  it("F21: draws no page again, because the post stays as it was and the card keeps the receipt", async () => {
+  it("F21: updates only the moderation page, because the post stays as it was", async () => {
     signInAsModerator();
     mocks.moderatePost.mockResolvedValueOnce({ ok: true });
 
     await dismissReports(POST_ID);
 
-    expect(revalidated()).toEqual([]);
+    expect(revalidated()).toEqual(["/moderation"]);
   });
 });

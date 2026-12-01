@@ -59,10 +59,11 @@ async function moderate(postId: unknown, action: ModerationAction): Promise<Mode
     return { ok: false, code: "failed" };
   }
 
-  // /moderation is not drawn again: the card stays, dimmed, with the receipt where the
-  // moderator clicked, and the list does not jump under the mouse. After a refusal the
-  // card stays too, with the reason. The list is current again the next time it is
-  // loaded. See the rule about messages after an action in AGENTS.md.
+  // Only after success. Any revalidatePath in a Server Action draws the current page
+  // again, whatever the path, so /moderation is drawn again either way. StickyList keeps
+  // the decided card there, dimmed, with the receipt. After a refusal the card stays with
+  // the reason. See the rule about messages after an action in AGENTS.md.
+  if (result.ok) revalidatePath("/moderation");
   if (result.ok && action === "remove") {
     // The removed post disappears from the list of posts, its own page and the
     // conversations, and its proposals and agreements change.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 
 import { dismissReports, type ModerationResult, removeReportedPost } from "@/app/actions/reports";
 import { useConfirmFocus } from "@/components/confirm/use-confirm-focus";
@@ -48,6 +48,13 @@ export function ModerationActions({ postId }: { postId: string }) {
     action: ModerationAction;
     result: ModerationResult;
   } | null>(null);
+  // The buttons are disabled while the action runs, so focus has nowhere to go. When the
+  // answer comes, focus moves to it, so a keyboard user goes on from this card instead of
+  // from the top of the page, and a screen reader reads the receipt or the reason.
+  const outputRef = useRef<HTMLOutputElement>(null);
+  useEffect(() => {
+    if (answer !== null) outputRef.current?.focus();
+  }, [answer]);
   const texts = useTexts().moderation;
 
   // NF1: the server answers with a code, and the text is chosen here.
@@ -124,6 +131,8 @@ export function ModerationActions({ postId }: { postId: string }) {
       ) : null}
       {/* Always in the page, so a screen reader announces the message when it appears. */}
       <output
+        ref={outputRef}
+        tabIndex={-1}
         aria-live="polite"
         className={
           answer?.result.ok === false
