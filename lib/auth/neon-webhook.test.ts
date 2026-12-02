@@ -13,13 +13,13 @@ afterEach(() => {
 });
 
 describe("verifyNeonAuthWebhook", () => {
-  it("verifies a signed, fresh webhook with matching event headers", async () => {
+  it("F1: verifies a signed, fresh webhook with matching event headers", async () => {
     const request = await createSignedRequest();
 
     await expect(verifyNeonAuthWebhook(request, requestBody)).resolves.toBe(true);
   });
 
-  it("rejects a payload changed after signing", async () => {
+  it("F1: rejects a payload changed after signing", async () => {
     const request = await createSignedRequest();
 
     await expect(
@@ -30,10 +30,67 @@ describe("verifyNeonAuthWebhook", () => {
     ).resolves.toBe(false);
   });
 
-  it("rejects a webhook with a stale timestamp", async () => {
-    const request = await createSignedRequest(Date.now() - 6 * 60 * 1000);
+  // Five minutes either way is allowed. A second inside and a second outside, so the
+  // time the test itself takes cannot move a case across the limit.
+  it.each([
+    ["old", -1, true],
+    ["old", 1, false],
+    ["ahead", -1, true],
+    ["ahead", 1, false],
+  ] as const)(
+    "F1: boundary: a timestamp five minutes %s, give or take %i second, verifies: %s",
+    async (direction, secondsPastLimit, verifies) => {
+      const offsetMs = 5 * 60 * 1000 + secondsPastLimit * 1000;
+      const request = await createSignedRequest(
+        Date.now() + (direction === "old" ? -offsetMs : offsetMs),
+      );
+
+      await expect(verifyNeonAuthWebhook(request, requestBody)).resolves.toBe(verifies);
+    },
+  );
+
+  it.each([
+    "x-neon-signature",
+    "x-neon-signature-kid",
+    "x-neon-timestamp",
+    "x-neon-event-id",
+    "x-neon-event-type",
+  ])("F1: rejects a webhook without the header %s", async (name) => {
+    const signed = await createSignedRequest();
+    const headers = new Headers(signed.headers);
+    headers.delete(name);
+
+    await expect(
+      verifyNeonAuthWebhook(new Request(signed, { headers }), requestBody),
+    ).resolves.toBe(false);
+  });
+
+  it("F1: rejects a webhook signed with a key Neon does not publish", async () => {
+    const request = await createSignedRequest();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(Response.json({ keys: [{ kty: "OKP", kid: "another-key" }] })),
+    );
 
     await expect(verifyNeonAuthWebhook(request, requestBody)).resolves.toBe(false);
+  });
+
+  it("F1: throws when Neon's keys cannot be fetched, so the route answers 503", async () => {
+    const request = await createSignedRequest();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 500 })));
+
+    await expect(verifyNeonAuthWebhook(request, requestBody)).rejects.toThrow(
+      "Neon Auth JWKS request failed with status 500.",
+    );
+  });
+
+  it("F1: throws when NEON_AUTH_BASE_URL is missing, so the route answers 503", async () => {
+    const request = await createSignedRequest();
+    vi.stubEnv("NEON_AUTH_BASE_URL", "");
+
+    await expect(verifyNeonAuthWebhook(request, requestBody)).rejects.toThrow(
+      "NEON_AUTH_BASE_URL is required",
+    );
   });
 });
 

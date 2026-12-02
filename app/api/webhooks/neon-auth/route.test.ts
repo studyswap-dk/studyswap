@@ -2,14 +2,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { POST } from "./route";
 
-// The signature is tested in lib/auth/neon-webhook. Here every request is genuine.
-vi.mock("@/lib/auth/neon-webhook", () => ({ verifyNeonAuthWebhook: async () => true }));
+// The signature itself is tested in lib/auth/neon-webhook. Here a request is genuine
+// unless a test says otherwise.
+const { verifyNeonAuthWebhook } = vi.hoisted(() => ({
+  verifyNeonAuthWebhook: vi.fn<(request: Request, rawBody: string) => Promise<boolean>>(),
+}));
+vi.mock("@/lib/auth/neon-webhook", () => ({ verifyNeonAuthWebhook }));
+
+function webhook(body: string): Request {
+  return new Request("https://dev.studyswap.dk/api/webhooks/neon-auth", { method: "POST", body });
+}
 
 function beforeCreate(email: string): Request {
-  return new Request("https://dev.studyswap.dk/api/webhooks/neon-auth", {
-    method: "POST",
-    body: JSON.stringify({ event_type: "user.before_create", user: { email } }),
-  });
+  return webhook(JSON.stringify({ event_type: "user.before_create", user: { email } }));
 }
 
 describe("POST /api/webhooks/neon-auth", () => {
@@ -18,6 +23,8 @@ describe("POST /api/webhooks/neon-auth", () => {
   beforeEach(() => {
     vi.stubEnv("VERCEL_ENV", undefined);
     vi.stubEnv("EXTRA_ALLOWED_EMAILS", undefined);
+    verifyNeonAuthWebhook.mockReset();
+    verifyNeonAuthWebhook.mockResolvedValue(true);
   });
 
   afterEach(() => {
@@ -55,5 +62,42 @@ describe("POST /api/webhooks/neon-auth", () => {
     const response = await POST(beforeCreate("student@example.com"));
 
     expect(await response.json()).toMatchObject({ allowed: false });
+  });
+
+  it("F1: refuses a request whose signature does not hold, and creates nothing", async () => {
+    verifyNeonAuthWebhook.mockResolvedValue(false);
+
+    const response = await POST(beforeCreate("202412345@post.au.dk"));
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).not.toHaveProperty("allowed");
+  });
+
+  it("F1: answers 503 when the signature cannot be checked, for example without Neon's keys", async () => {
+    verifyNeonAuthWebhook.mockRejectedValue(new Error("No keys"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const response = await POST(beforeCreate("202412345@post.au.dk"));
+
+    expect(response.status).toBe(503);
+  });
+
+  it("F1: refuses a body that is not JSON before checking the signature", async () => {
+    const response = await POST(webhook("not json"));
+
+    expect(response.status).toBe(400);
+    expect(verifyNeonAuthWebhook).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["another event", { event_type: "user.created", user: { email: "202412345@post.au.dk" } }],
+    ["no user", { event_type: "user.before_create" }],
+    ["a user without an address", { event_type: "user.before_create", user: {} }],
+    ["a list", []],
+  ])("F1: refuses an event it does not handle: %s", async (_name, body) => {
+    const response = await POST(webhook(JSON.stringify(body)));
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "Unsupported webhook event." });
   });
 });

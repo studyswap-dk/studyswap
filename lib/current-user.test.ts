@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { requireStudent } from "./current-user";
+import { requireModerator, requireStudent } from "./current-user";
 
 const getSession = vi.fn<() => Promise<{ data: unknown; error: unknown }>>();
 
@@ -9,6 +9,9 @@ vi.mock("@/db", () => ({ db: {} }));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
     throw new Error(`redirect to ${url}`);
+  },
+  notFound: () => {
+    throw new Error("not found");
   },
 }));
 
@@ -97,5 +100,35 @@ describe("requireStudent", () => {
 
       await expect(requireStudent()).rejects.toThrow("redirect to /login");
     });
+  });
+});
+
+describe("requireModerator", () => {
+  beforeEach(() => {
+    getSession.mockReset();
+    vi.stubEnv("VERCEL_ENV", undefined);
+    vi.stubEnv("EXTRA_ALLOWED_EMAILS", undefined);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("F21: returns a student with the moderator role", async () => {
+    getSession.mockResolvedValue(sessionFor("202412345@post.au.dk", "moderator"));
+
+    await expect(requireModerator()).resolves.toMatchObject({ id: "user-1", isModerator: true });
+  });
+
+  it("F21: gives a student who is not a moderator not found, so the page does not reveal itself", async () => {
+    getSession.mockResolvedValue(sessionFor("202412345@post.au.dk"));
+
+    await expect(requireModerator()).rejects.toThrow("not found");
+  });
+
+  it("F21: sends a visitor without a session to /login before checking the role", async () => {
+    getSession.mockResolvedValue({ data: null, error: null });
+
+    await expect(requireModerator()).rejects.toThrow("redirect to /login");
   });
 });
