@@ -46,7 +46,7 @@ describe("PostsList", () => {
     const html = render({ ...base, conversationCount: 3, pendingProposalCount: 2 });
 
     expect(html).toMatch(
-      /<a [^>]*href="\/proposals"[^>]*>2 waiting<span class="sr-only"> for your answer<\/span><\/a>/,
+      /<a [^>]*href="\/proposals"[^>]*>2 <span class="sr-only">proposals <\/span>waiting<span class="sr-only"> for your answer<\/span><\/a>/,
     );
     // Above the title's link, which covers the card, so a click reaches it.
     expect(html).toMatch(/<a class="[^"]*relative z-10[^"]*" href="\/proposals"/);

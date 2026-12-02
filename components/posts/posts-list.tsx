@@ -87,7 +87,8 @@ export function PostsList({ posts, search }: PostsListProps) {
                       >
                         {/* Short, so the type, this and the date fit on one line on a
                             phone. A screen reader hears the rest. */}
-                        {post.pendingProposalCount} waiting
+                        {post.pendingProposalCount} <span className="sr-only">proposals </span>
+                        waiting
                         <span className="sr-only"> for your answer</span>
                       </Link>
                     ) : null}
@@ -100,10 +101,10 @@ export function PostsList({ posts, search }: PostsListProps) {
                   </time>
                 </div>
                 <CardTitle className="text-xl leading-snug">
-                  {/* No prefetch: the app has no loading.js, so it would fetch no page
-                      data, and LiveUpdates would fetch it again for every card every 5
-                      seconds, so a click is not noticeably slower without it. See
-                      docs/live-updates.md. */}
+                  {/* No prefetch: the app has no loading.js, so a prefetch holds no page
+                      data and a click is not noticeably slower without it, and
+                      LiveUpdates would otherwise fetch it again for every card every 5
+                      seconds. See docs/live-updates.md. */}
                   <Link
                     href={`/posts/${post.id}`}
                     prefetch={false}
