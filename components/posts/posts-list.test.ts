@@ -6,11 +6,14 @@ import type { Post } from "@/lib/posts";
 
 import { PostsList } from "./posts-list";
 
-const SEARCH = { query: "", type: undefined, tagIds: [], sort: "newest" as const };
+import type { PostSearch } from "@/lib/post-search";
+
+const SEARCH: PostSearch = { query: "", type: undefined, tagIds: [], sort: "newest", mine: false };
 
 const base: Post = {
   id: "44444444-4444-4444-8444-444444444444",
   type: "offering",
+  status: "open",
   title: "Help with SQL joins",
   description: "I can explain joins.",
   tags: [],
@@ -22,21 +25,21 @@ const base: Post = {
   authorRating: null,
 };
 
-function render(post: Post) {
+function render(post: Post | null, search: PostSearch = SEARCH, pages = 1) {
   return renderToStaticMarkup(
     createElement(PostsList, {
       posts: {
-        items: [post],
+        items: post ? [post] : [],
         tagOptions: [],
-        total: 1,
-        pages: 1,
+        total: post ? pages : 0,
+        pages,
         page: 1,
         offset: 0,
-        firstItem: 1,
-        lastItem: 1,
+        firstItem: post ? 1 : 0,
+        lastItem: post ? 1 : 0,
         unavailable: false,
       },
-      search: SEARCH,
+      search,
     }),
   );
 }
@@ -65,5 +68,27 @@ describe("PostsList", () => {
 
     expect(html).not.toContain('href="/proposals"');
     expect(html).not.toContain("conversation");
+  });
+
+  it("F6: a closed post under My posts is marked Closed, and an open one is not", () => {
+    const mine = { ...SEARCH, mine: true };
+
+    expect(render({ ...base, status: "closed", conversationCount: 0 }, mine)).toContain(
+      ">Closed</span>",
+    );
+    expect(render({ ...base, conversationCount: 0 }, mine)).not.toContain("Closed");
+  });
+
+  it("F6: the page links keep My posts and the rest of the search", () => {
+    const html = render(base, { ...SEARCH, query: "sql", mine: true }, 2);
+
+    expect(html).toContain('href="/posts?q=sql&amp;mine=1&amp;page=2"');
+  });
+
+  it("F6: an empty My posts says that the student has no posts yet", () => {
+    const html = render(null, { ...SEARCH, mine: true });
+
+    expect(html).toContain("You have no posts yet");
+    expect(html).not.toContain("Be the first");
   });
 });

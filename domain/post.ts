@@ -126,8 +126,8 @@ export function isPostShown(status: PostStatus): boolean {
 }
 
 // F8, F10: only open posts are listed in /posts, because only they can get new
-// proposals and new conversations. A closed post is still shown on its own page and
-// in the conversations about it, see isPostShown.
+// proposals and new conversations. A closed post is still shown on its own page, in the
+// conversations about it and to its author under My posts (F6.3), see isPostShown.
 export const LISTED_POST_STATUSES = ["open"] as const satisfies readonly PostStatus[];
 
 export function isPostListed(status: PostStatus): boolean {

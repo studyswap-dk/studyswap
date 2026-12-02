@@ -20,6 +20,8 @@ import {
   isPostShown,
   LISTED_POST_STATUSES,
   type NewPost,
+  type PostStatus,
+  SHOWN_POST_STATUSES,
 } from "@/domain/post";
 import { requireStudent } from "@/lib/current-user";
 import { slicePage } from "@/lib/pagination";
@@ -33,6 +35,9 @@ export type PostTagOption = { id: string; name: string };
 export type Post = {
   id: string;
   type: "seeking" | "offering";
+  // Always open, except under My posts (F6.3), where the student's closed posts are shown
+  // too.
+  status: PostStatus;
   title: string;
   description: string;
   tags: string[];
@@ -61,18 +66,23 @@ export type PostDetail = Omit<
   status: (typeof postStatus.enumValues)[number];
 };
 
-// F3 to F6: one page of the open posts, with the search, the filters and the sort order
-// that parsePostSearch in lib/post-search.ts has read from the address.
-export async function getPosts({
-  query,
-  type: postType,
-  tagIds: selectedTagIds,
-  sort: postSort,
-  page,
-}: PostSearch & { page: number }) {
-  // Only signed-in students may read posts. Outside the try, so a visitor is sent to
-  // /login instead of being told that posts are unavailable.
-  const user = await requireStudent();
+// F3 to F6: one page of the posts on /posts, with the search, the filters and the sort order
+// that parsePostSearch in lib/post-search.ts has read from the address. Under My posts
+// (F6.3), the student's own posts instead, closed ones too. The caller passes a userId
+// from requireStudent() in this request.
+export async function getPosts(
+  userId: string,
+  {
+    query,
+    type: postType,
+    tagIds: selectedTagIds,
+    sort: postSort,
+    mine,
+    page,
+  }: PostSearch & {
+    page: number;
+  },
+) {
   const searchCondition = query
     ? or(
         ilike(post.title, `%${escapeLike(query)}%`),
@@ -82,11 +92,15 @@ export async function getPosts({
 
   let tagOptions: PostTagOption[] = [];
   // F8, F10: only the posts that can get new proposals are listed, as isPostListed in
-  // domain/post.ts says. The rule is used as a list of statuses here, so the count and
-  // the pages only include what is listed.
-  const listed = inArray(post.status, [...LISTED_POST_STATUSES]);
+  // domain/post.ts says. F6.3: under My posts, the student's own posts that are shown, as
+  // isPostShown says, so a closed post can be found again, but never one a moderator has
+  // removed (F22). The rules are used as lists of statuses here, so the count, the pages
+  // and the tags only include what the list can show.
+  const scope = mine
+    ? and(eq(post.authorId, userId), inArray(post.status, [...SHOWN_POST_STATUSES]))
+    : inArray(post.status, [...LISTED_POST_STATUSES]);
   try {
-    const conditions = [listed];
+    const conditions = [scope];
     if (searchCondition) conditions.push(searchCondition);
     if (postType) conditions.push(eq(post.type, postType));
     if (selectedTagIds.length > 0) {
@@ -103,9 +117,9 @@ export async function getPosts({
         .from(tag)
         .innerJoin(postTag, eq(postTag.tagId, tag.id))
         .innerJoin(post, eq(postTag.postId, post.id))
-        // The tags on open posts, and the selected ones even when no open post has them
-        // any more, so a selected tag can still be seen and deselected.
-        .where(selectedTagIds.length > 0 ? or(listed, inArray(tag.id, selectedTagIds)) : listed)
+        // The tags on the posts the list can show, and the selected ones even when none of
+        // those posts has them any more, so a selected tag can still be seen and deselected.
+        .where(selectedTagIds.length > 0 ? or(scope, inArray(tag.id, selectedTagIds)) : scope)
         .orderBy(asc(tag.name)),
       db.select({ total: count() }).from(post).where(where),
     ]);
@@ -116,6 +130,7 @@ export async function getPosts({
       .select({
         id: post.id,
         type: post.type,
+        status: post.status,
         title: post.title,
         description: post.description,
         createdAt: post.createdAt,
@@ -132,7 +147,9 @@ export async function getPosts({
       // Server Action directly.
       .leftJoin(profile, eq(profile.userId, post.authorId))
       .where(where)
-      .orderBy(...sortOrder(postSort))
+      // F6.3: under My posts the open ones come first, because they are the ones that can
+      // still get proposals. Then the chosen order.
+      .orderBy(...(mine ? [desc(sql`${post.status} = 'open'`)] : []), ...sortOrder(postSort))
       .limit(POSTS_PER_PAGE)
       .offset(slice.offset);
 
@@ -157,7 +174,7 @@ export async function getPosts({
     }
 
     // One query for all the other authors on the page, not one per card.
-    const isOwn = (authorId: string) => canSeeConversationsOnPost({ authorId }, user.id);
+    const isOwn = (authorId: string) => canSeeConversationsOnPost({ authorId }, userId);
     const ratings = await getReviewSummaries(
       rows.filter(({ authorId }) => !isOwn(authorId)).map(({ authorId }) => authorId),
     );

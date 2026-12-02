@@ -9,7 +9,13 @@ describe("parsePostSearch", () => {
   it("F5, F6: reads the search, the type, the tags and the sort order", () => {
     expect(
       parsePostSearch({ q: " SQL joins ", type: "offering", tag: [TAG_A, TAG_B], sort: "oldest" }),
-    ).toEqual({ query: "SQL joins", type: "offering", tagIds: [TAG_A, TAG_B], sort: "oldest" });
+    ).toEqual({
+      query: "SQL joins",
+      type: "offering",
+      tagIds: [TAG_A, TAG_B],
+      sort: "oldest",
+      mine: false,
+    });
   });
 
   it("F5, F6: gives the defaults when the address has nothing", () => {
@@ -18,8 +24,20 @@ describe("parsePostSearch", () => {
       type: undefined,
       tagIds: [],
       sort: "newest",
+      mine: false,
     });
   });
+
+  it("F6: reads My posts from mine=1", () => {
+    expect(parsePostSearch({ mine: "1" }).mine).toBe(true);
+  });
+
+  it.each([["0"], ["true"], [""], [["1", "1"]], [1]])(
+    "F6: anything but mine=1 once leaves My posts off: %j",
+    (mine) => {
+      expect(parsePostSearch({ mine }).mine).toBe(false);
+    },
+  );
 
   it("F5: cuts a long search to the limit", () => {
     expect(parsePostSearch({ q: "a".repeat(QUERY_MAX_LENGTH + 10) }).query).toHaveLength(
