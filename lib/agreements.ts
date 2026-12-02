@@ -196,9 +196,10 @@ export type AgreementListItem = Agreement & {
   dispute: { reason: string; status: DisputeStatus } | null;
 };
 
-// F12, F13: the agreements where the student is a party, newest first. The caller passes
-// a userId from requireStudent() in this request, after settling that student's overdue
-// agreements, so the statuses shown are the ones decide() would see now.
+// F11 to F15, F19: the agreements where the student is a party, running and ended, newest
+// first. The caller passes a userId from requireStudent() in this request, after
+// settling that student's overdue agreements, so the statuses shown are the ones
+// decide() would see now.
 export async function getAgreementList(userId: string): Promise<AgreementListItem[]> {
   const rows = await db
     .select({

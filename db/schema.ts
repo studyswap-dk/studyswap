@@ -166,7 +166,7 @@ export const agreement = pgTable(
     receiverConfirmedAt: timestamp({ withTimezone: true }),
     // Set when the agreement becomes completed (F12, F13, F16).
     completedAt: timestamp({ withTimezone: true }),
-    // Set when the agreement becomes cancelled (F11, F16).
+    // Set when the agreement becomes cancelled (F11, F16, F22).
     cancelledAt: timestamp({ withTimezone: true }),
   },
   (table) => [

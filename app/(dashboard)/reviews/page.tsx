@@ -7,6 +7,7 @@ import { Empty, EmptyDescription, EmptyTitle } from "@/components/ui/empty";
 import { formatDateTime } from "@/lib/dates";
 import { getMyReviewSummary, getMyReviews } from "@/lib/reviews";
 
+// F17, F18: the reviews the student has received, newest first.
 export default async function ReviewsPage() {
   await connection();
   const [summary, reviews] = await Promise.all([getMyReviewSummary(), getMyReviews()]);
@@ -40,7 +41,7 @@ export default async function ReviewsPage() {
             <li key={review.id}>
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-base">{review.postTitle}</CardTitle>
+                  <CardTitle className="text-base">{review.postTitle ?? "Post removed"}</CardTitle>
                   <CardDescription>
                     From {review.reviewerName.trim() || "A student"} ·{" "}
                     {formatDateTime(review.givenAt)}

@@ -237,7 +237,7 @@ export async function savePost(
 
 export type ClosePostResult = { ok: true } | { ok: false; code: ClosePostRefusal };
 
-// F7: the author closes their own post. In one transaction (NF2): the post becomes
+// F7: the author closes their own post. In one transaction: the post becomes
 // closed, so it is no longer listed and gets no new proposals or conversations, and its
 // pending proposals are declined. Running agreements and the conversations on the post
 // go on, so the author can finish them without getting new ones (kravspecifikation.tex).

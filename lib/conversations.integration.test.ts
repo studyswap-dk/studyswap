@@ -163,7 +163,7 @@ describe("saveMessage against the database", () => {
     });
   });
 
-  it("F10, NF2: two first messages at the same time start one conversation and keep both", async () => {
+  it("F10: two first messages at the same time start one conversation and keep both", async () => {
     const postId = await createPost(student.id, "offering");
 
     await Promise.all([

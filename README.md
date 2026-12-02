@@ -62,6 +62,8 @@ Kør derefter `gh auth login`, vælg GitHub.com, og log ind via browseren.
 | `pnpm run typecheck`    | Tjekker TypeScript-typerne                                                              |
 | `pnpm run test`         | Kører testene. `test:watch` kører dem igen, hver gang du gemmer                         |
 | `pnpm run test:integration` | Kører integrationstestene mod PostgreSQL i Docker, se [Integrationstests](docs/integration-tests.md) |
+| `pnpm run test:coverage` | Kører testene med dækning; fejler, hvis `domain/` eller `app/actions/` kommer under 95 %. Køres i CI, se [Testmål](docs/test-metrics.md) |
+| `pnpm run test:mutation` | Mutationstest af `domain/` med Stryker. Tager et par minutter og køres i hånden, se [Testmål](docs/test-metrics.md) |
 | `pnpm run db:generate`  | Laver en migration ud fra `db/schema.ts`                                                |
 | `pnpm run db:migrate`   | Kører migrationerne mod din database                                                    |
 | `pnpm run db:studio`    | Viser databasen i browseren                                                             |
@@ -151,6 +153,8 @@ Første gang, efter `pnpm install` og `gh auth login`:
 - [Samtaler](docs/chat.md)
 - [Opdatering uden genindlæsning](docs/live-updates.md)
 - [Mail](docs/mail.md)
+- [Integrationstests](docs/integration-tests.md)
+- [Testmål: dækning og mutationstest](docs/test-metrics.md)
 - [Next.js](https://nextjs.org/docs)
 - [Vercel](https://vercel.com/docs)
 - [Neon](https://neon.com/docs)

@@ -14,6 +14,14 @@ type JsonWebKeySet = {
   keys?: NeonJsonWebKey[];
 };
 
+// F1: checks that a webhook comes from Neon Auth, signed with a key in this branch's
+// JWKS. Branches made from production share the signing key, see
+// docs/login-and-authentication.md. The headers must all be there, the timestamp at
+// most five minutes from now either way, the event in the headers the same as in the
+// body, and the Ed25519 signature valid. Returns false for a webhook that fails a check.
+// Throws when a webhook that passed the header checks cannot be verified (no
+// NEON_AUTH_BASE_URL, or the JWKS cannot be fetched), so the route answers 503 and not
+// 401.
 export async function verifyNeonAuthWebhook(request: Request, rawBody: string): Promise<boolean> {
   const signature = request.headers.get("x-neon-signature");
   const keyId = request.headers.get("x-neon-signature-kid");

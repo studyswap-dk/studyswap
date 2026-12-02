@@ -41,6 +41,10 @@ export type MyConversation = {
   // The other party, seen from the signed-in student.
   other: ConversationPerson;
   messages: ConversationMessage[];
+  // F8, F10: whether the conversation exists. It starts with the participant's first
+  // message or proposal, so it can exist without any messages, and then the author can
+  // write first.
+  started: boolean;
   // Whether the signed-in student may write, as decideWriteMessage decides.
   canWrite: boolean;
 };
@@ -194,6 +198,7 @@ export async function getMyConversation(
     participant,
     other: user.id === author.id ? participant : author,
     messages,
+    started: conversationId !== null,
     canWrite: decideWriteMessage(found, participantId, conversationId !== null, user.id).ok,
   };
 }
