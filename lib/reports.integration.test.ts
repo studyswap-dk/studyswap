@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { post, report } from "@/db/schema";
 import { INITIAL_POINTS } from "@/domain/point-account";
 import { runAgreementAction } from "@/lib/agreements";
+import { resolveDispute } from "@/lib/disputes";
 import { moderatePost, saveReport } from "@/lib/reports";
 import { resetDatabase } from "@/test/integration/database";
 import {
@@ -241,6 +242,80 @@ describe("reports and moderation against the database", () => {
       removed: removed.ok ? "ok" : removed.code,
       dismissed: dismissed.ok ? "ok" : dismissed.code,
       ...outcome,
+    });
+  });
+
+  it("F16, F22, NF2: removing a post and rejecting its dispute at the same time move the point at most once", async () => {
+    const { postId, agreementId, helperId, receiverId, moderatorId } =
+      await createReportedAgreement();
+    await runAgreementAction(agreementId, { kind: "markDone" }, helperId, hoursAfter(NOW, 1));
+    const disputed = await runAgreementAction(
+      agreementId,
+      { kind: "dispute", reason: "The helper never showed up." },
+      receiverId,
+      hoursAfter(NOW, 2),
+    );
+    expect(disputed.ok).toBe(true);
+    const decidedAt = hoursAfter(NOW, 3);
+
+    // As in the race with a confirmation: a removal that is rolled back logs the error.
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const [removed, rejected] = await Promise.all([
+      moderatePost(postId, "remove", moderatorId, true, decidedAt),
+      resolveDispute(agreementId, "rejected", moderatorId, true, decidedAt),
+    ]);
+    const errorsLogged = logged.mock.calls.length;
+    logged.mockRestore();
+
+    // A rejected dispute completes the agreement and releases the point to the helper.
+    const released = {
+      agreement: "completed",
+      dispute: "rejected",
+      releases: 2,
+      helper: { balance: INITIAL_POINTS + 1, reserved: 0 },
+      receiver: { balance: INITIAL_POINTS - 1, reserved: 0 },
+    };
+    const outcome = await readOutcome(postId, agreementId, helperId, receiverId);
+    expect([
+      // The removal won: the agreement is cancelled, the dispute upheld, and the
+      // rejection found nothing to decide.
+      {
+        removed: "ok",
+        rejected: "refused",
+        errorsLogged: 0,
+        post: "removed",
+        report: "resolved",
+        agreement: "cancelled",
+        dispute: "upheld",
+        releases: 0,
+        helper: { balance: INITIAL_POINTS, reserved: 0 },
+        receiver: { balance: INITIAL_POINTS, reserved: 0 },
+      },
+      // The rejection won, and the removal came after it and found no running agreement.
+      {
+        removed: "ok",
+        rejected: "ok",
+        errorsLogged: 0,
+        post: "removed",
+        report: "resolved",
+        ...released,
+      },
+      // The removal read the agreement before the rejection, could not cancel it once it
+      // was completed, and was rolled back as a whole.
+      {
+        removed: "conflict",
+        rejected: "ok",
+        errorsLogged: 1,
+        post: "closed",
+        report: "open",
+        ...released,
+      },
+    ]).toContainEqual({
+      removed: removed.ok ? "ok" : removed.code,
+      rejected: rejected.ok ? "ok" : "refused",
+      errorsLogged,
+      ...outcome,
+      dispute: (await readDispute(agreementId))?.status,
     });
   });
 });
