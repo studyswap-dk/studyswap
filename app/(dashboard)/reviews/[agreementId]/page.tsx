@@ -14,6 +14,7 @@ type ReviewPageProps = {
   params: Promise<{ agreementId: string }>;
 };
 
+// F17: a party reviews the other party once the agreement is completed.
 export default async function ReviewPage({ params }: ReviewPageProps) {
   await connection();
   const { agreementId } = await params;
@@ -26,7 +27,11 @@ export default async function ReviewPage({ params }: ReviewPageProps) {
       <PageHeader
         eyebrow="Completed agreement"
         title={`Review ${data.revieweeName}`}
-        description={`Share how the completed task went: ${data.postTitle}`}
+        description={
+          data.postTitle === null
+            ? "Share how the completed task went. The post has been removed."
+            : `Share how the completed task went: ${data.postTitle}`
+        }
       />
       <Card className="max-w-xl">
         <CardHeader>

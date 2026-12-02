@@ -8,9 +8,10 @@ import { useLiveUpdates } from "./use-live-updates";
 // - /conversations always
 // - a post, for its author, in the layout, so the list and the open conversation both
 //   follow
-// - a post, for anyone else, in the page, once their conversation has started. Before
-//   the first message nothing can arrive, because only they can start it, so a student
-//   who only reads a post does not ask the server every few seconds
+// - a post, for anyone else, in the page, once their conversation has started, with
+//   their first message or a proposal. Before that nothing can arrive, because only
+//   they can start it, so a student who only reads a post does not ask the server every
+//   few seconds
 // - /proposals, where a proposal can arrive, be accepted, declined or withdrawn (F8, F9)
 // - /agreements, where the other party can mark the help done, confirm, cancel or
 //   dispute (F11 to F15)

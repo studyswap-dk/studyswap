@@ -14,6 +14,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { isPostShown } from "@/domain/post";
+import { findProgramme, programmeLabel } from "@/domain/programmes";
 import { type ProposalActionKind, readerIsReceiver } from "@/domain/proposal";
 import { formatDateTime } from "@/lib/dates";
 import type { ProposalListItem } from "@/lib/proposals";
@@ -46,6 +47,8 @@ export function ProposalCard({
   actions: ProposalActionKind[];
 }) {
   const postShown = isPostShown(proposal.post.status);
+  // F1.3: the other student's programme, beside their name.
+  const programme = findProgramme(proposal.otherProgramme);
   // F9: the receiver pays, so a refusal for lack of points depends on the reader.
   const readsAsReceiver = readerIsReceiver(proposal.post.type, sent);
 
@@ -58,11 +61,12 @@ export function ProposalCard({
         </CardTitle>
         <CardDescription>
           {sent ? `To ${proposal.otherName}` : `From ${proposal.otherName}`}
+          {programme ? `, ${programmeLabel(programme)}` : null}
           {` · Sent on ${formatDateTime(proposal.createdAt)}`}
         </CardDescription>
-        {proposal.otherRating && proposal.otherRating.count > 0 ? (
-          <ReviewRating summary={proposal.otherRating} />
-        ) : null}
+        {/* F18: also when there are no reviews yet, so "No reviews yet." tells the author
+            that, and the rating is not just missing. */}
+        <ReviewRating summary={proposal.otherRating} />
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <p className="text-sm text-muted-foreground">{statusLine(proposal, sent)}</p>

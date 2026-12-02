@@ -1,5 +1,11 @@
 import { createPublicKey, verify } from "node:crypto";
 
+// F1: checks that a webhook really comes from this branch's Neon Auth. The headers must
+// all be there, the timestamp at most five minutes from now either way, the event in the
+// headers the same as in the body, and the Ed25519 signature valid for a key in the
+// branch's JWKS. Returns false for a webhook that fails a check, and throws when the
+// check cannot be made (no NEON_AUTH_BASE_URL, or the JWKS cannot be fetched), so the
+// route answers 503 and not 401.
 const MAX_TIMESTAMP_AGE_MS = 5 * 60 * 1000;
 
 type NeonJsonWebKey = {

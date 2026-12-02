@@ -1,7 +1,15 @@
 import { and, count, desc, eq, ne, type SQL, sql } from "drizzle-orm";
 
 import { db } from "@/db";
-import { agreement, conversation, pointAccount, post, proposal, userInNeonAuth } from "@/db/schema";
+import {
+  agreement,
+  conversation,
+  pointAccount,
+  post,
+  profile,
+  proposal,
+  userInNeonAuth,
+} from "@/db/schema";
 import { agreementExpiresAt } from "@/domain/agreement";
 import {
   decideProposal,
@@ -298,9 +306,12 @@ export type ProposalListItem = Proposal & {
   decidedAt: Date | null;
   post: Post & { title: string };
   // The other student: the author on a proposal the student sent, the proposer on one
-  // the student received.
+  // the student received. F1.3: their name and programme, a key from
+  // domain/programmes.ts, or null if they have no profile yet. F18: their rating, with a
+  // count of 0 when no one has reviewed them yet.
   otherName: string;
-  otherRating: ReviewSummary | null;
+  otherProgramme: string | null;
+  otherRating: ReviewSummary;
 };
 
 // F8, F9: the proposals that match where, with the post and the name of the student on
@@ -325,10 +336,13 @@ async function getProposalList(
       postTitle: post.title,
       otherId: otherUserIdColumn,
       otherName: userInNeonAuth.name,
+      otherProgramme: profile.programme,
     })
     .from(proposal)
     .innerJoin(post, eq(proposal.postId, post.id))
     .innerJoin(userInNeonAuth, eq(userInNeonAuth.id, otherUserIdColumn))
+    // A left join, so a proposal is still shown when the other student has no profile.
+    .leftJoin(profile, eq(profile.userId, otherUserIdColumn))
     .where(where)
     .orderBy(
       desc(sql`${proposal.status} = 'pending'`),
@@ -350,7 +364,7 @@ async function getProposalList(
       ...row,
       post: { id: row.postId, authorId, type: postType, status: postStatus, title: postTitle },
       otherName: otherName.trim() || "A student",
-      otherRating: ratings.get(otherId) ?? null,
+      otherRating: ratings.get(otherId) ?? { average: 0, count: 0 },
     }),
   );
 }

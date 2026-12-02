@@ -191,7 +191,7 @@ describe("proposals against the database", () => {
     expect(await readProposal(proposalId)).toEqual({ status: "declined", decidedAt: NOW });
   });
 
-  it("F8, NF2: the same proposal sent twice at the same time is saved once", async () => {
+  it("F8: the same proposal sent twice at the same time is saved once", async () => {
     await ensurePointAccount(student.id);
     await ensurePointAccount(otherStudent.id);
     const postId = await createPost(student.id, "seeking");

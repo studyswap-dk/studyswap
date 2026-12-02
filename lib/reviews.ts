@@ -3,6 +3,7 @@ import { alias } from "drizzle-orm/pg-core";
 
 import { db } from "@/db";
 import { agreement, post, proposal, review, userInNeonAuth } from "@/db/schema";
+import { isPostShown } from "@/domain/post";
 import { decideReview, type ReviewRefusal, type ReviewScore } from "@/domain/review";
 import { requireStudent } from "@/lib/current-user";
 import { isUuid } from "@/lib/ids";
@@ -34,20 +35,23 @@ export async function getMyReviewSummary(): Promise<ReviewSummary> {
 export type ReceivedReview = {
   id: string;
   reviewerName: string;
-  postTitle: string;
+  // F22: null when a moderator has removed the post, so its title is not shown.
+  postTitle: string | null;
   score: number;
   givenAt: Date;
 };
 
+// F17, F18: the reviews the signed-in student has received, newest first.
 export async function getMyReviews(): Promise<ReceivedReview[]> {
   const user = await requireStudent();
   const reviewer = alias(userInNeonAuth, "reviewReviewer");
 
-  return db
+  const rows = await db
     .select({
       id: review.id,
       reviewerName: reviewer.name,
       postTitle: post.title,
+      postStatus: post.status,
       score: review.score,
       givenAt: review.givenAt,
     })
@@ -58,6 +62,10 @@ export async function getMyReviews(): Promise<ReceivedReview[]> {
     .innerJoin(post, eq(proposal.postId, post.id))
     .where(eq(review.revieweeId, user.id))
     .orderBy(desc(review.givenAt));
+  return rows.map(({ postStatus, postTitle, ...row }) => ({
+    ...row,
+    postTitle: isPostShown(postStatus) ? postTitle : null,
+  }));
 }
 
 // F18: not scoped to the signed-in student; callers pass the students whose public
@@ -84,7 +92,8 @@ export async function getReviewSummaries(
 export type ReviewPageData = {
   status: (typeof agreement.status.enumValues)[number];
   revieweeName: string;
-  postTitle: string;
+  // F22: null when a moderator has removed the post, so its title is not shown.
+  postTitle: string | null;
   existingScore: number | null;
 };
 
@@ -104,6 +113,7 @@ export async function getReviewPageData(agreementId: string): Promise<ReviewPage
       helperName: helperUser.name,
       receiverName: receiverUser.name,
       postTitle: post.title,
+      postStatus: post.status,
     })
     .from(agreement)
     .innerJoin(proposal, eq(agreement.proposalId, proposal.id))
@@ -126,7 +136,7 @@ export async function getReviewPageData(agreementId: string): Promise<ReviewPage
     status: row.status,
     revieweeName:
       (user.id === row.helperId ? row.receiverName : row.helperName).trim() || "A student",
-    postTitle: row.postTitle,
+    postTitle: isPostShown(row.postStatus) ? row.postTitle : null,
     existingScore: existing?.score ?? null,
   };
 }

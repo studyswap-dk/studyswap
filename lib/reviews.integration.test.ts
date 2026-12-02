@@ -75,7 +75,7 @@ describe("saveReview against the database", () => {
     });
   });
 
-  it("F17, NF2: two reviews from the same student at the same time save one", async () => {
+  it("F17: two reviews from the same student at the same time save one", async () => {
     const { agreementId } = await createCompletedAgreement();
 
     const results = await Promise.all([

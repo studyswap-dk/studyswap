@@ -1,6 +1,12 @@
 import { normalizeSignInEmail } from "@/lib/auth/allowed-email";
 import { verifyNeonAuthWebhook } from "@/lib/auth/neon-webhook";
 
+// F1: Neon Auth asks here before it creates a user (the user.before_create webhook), so
+// only addresses that may sign in on this site get a user, also when Neon Auth's own
+// endpoints are called directly. The body must be JSON and the signature must hold
+// before the payload is trusted. 401 for a bad signature, 503 when it cannot be checked,
+// and 400 for anything else than a user about to be created. See
+// docs/login-and-authentication.md.
 export async function POST(request: Request) {
   const rawBody = await request.text();
   let payload: unknown;

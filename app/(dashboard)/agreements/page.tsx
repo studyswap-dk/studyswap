@@ -11,7 +11,8 @@ import { getAgreementList, settleOverdueAgreements } from "@/lib/agreements";
 import { requireStudent } from "@/lib/current-user";
 import { ensurePointAccount } from "@/lib/point-account";
 
-// F12, F13: the student's agreements, with the actions decide() allows right now.
+// F11 to F15, F19: the student's agreements, the running ones and the history, with the
+// actions decide() allows right now.
 export default async function AgreementsPage() {
   await connection();
   const user = await requireStudent();

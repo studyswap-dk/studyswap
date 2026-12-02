@@ -18,7 +18,7 @@ Once per page, and only where the other student can change what the page shows. 
 |---|---|---|
 | `/conversations` | Any student | New messages in any of their conversations (F10) |
 | `/posts/[postId]`, in the layout | The author | The list of conversations and the open conversation (F10) |
-| `/posts/[postId]` | Anyone but the author, once their conversation has started | New messages from the author (F10). Before the first message nothing can arrive, because only they can start the conversation, so a student who only reads a post does not ask the server |
+| `/posts/[postId]` | Anyone but the author, once their conversation has started, with their first message or a proposal | New messages from the author (F10), also the first message in a conversation a proposal started. Before that nothing can arrive, because only they can start the conversation, so a student who only reads a post does not ask the server |
 | `/posts/[postId]/conversations/[participantId]` | The participant, once the conversation has started | New messages from the author. For the author, the layout does it |
 | `/proposals` | Any student | A proposal arrives, or is accepted, declined or withdrawn (F8, F9) |
 | `/agreements` | Any student | The other party marks the help done, confirms, cancels or disputes (F11 to F15). An agreement that expires or is released automatically also changes, because the rules are evaluated when the data is read |

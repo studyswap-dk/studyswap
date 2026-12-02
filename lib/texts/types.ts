@@ -1,7 +1,8 @@
 // NF1: the shape of the texts the user interface shows after an action: why it was
-// refused, or that it succeeded. Also the mails an action sends to the other party. The rules in domain/ and lib/ return codes, and every
-// code needs a text here, so typecheck fails if a code is added without one. A second
-// language is a second object of this type, see lib/texts/index.ts.
+// refused, or that it succeeded. Also the mails an action sends to the other party. The
+// rules in domain/ and lib/ return codes, and every code needs a text here, so typecheck
+// fails if a code is added without one. A second language is a second object of this
+// type, see lib/texts/index.ts.
 import type { PartyAction } from "@/domain/agreement";
 import type { DisputeOutcome } from "@/domain/dispute";
 import type { MessageError } from "@/domain/message";

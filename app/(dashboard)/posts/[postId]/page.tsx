@@ -35,7 +35,9 @@ export default async function PostPage({ params }: PageProps<"/posts/[postId]">)
   if (!conversation) notFound();
   return (
     <>
-      {conversation.messages.length > 0 ? <LiveUpdates /> : null}
+      {/* F10, NF5.1: once the conversation has started, also by a proposal without a
+          message, the author can write, so the page follows. See LiveUpdates. */}
+      {conversation.started ? <LiveUpdates /> : null}
       <ConversationView conversation={conversation} currentUserId={user.id} now={new Date()} />
     </>
   );
