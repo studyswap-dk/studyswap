@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { agreement, post, proposal } from "@/db/schema";
 import { AGREEMENT_DURATION_DAYS } from "@/domain/agreement";
 import { INITIAL_POINTS } from "@/domain/point-account";
+import { ensurePointAccount } from "@/lib/point-account";
 import {
   acceptProposal,
   countPendingProposals,
@@ -143,6 +144,52 @@ describe("proposals against the database", () => {
     expect(received.map(({ id }) => id)).toEqual([waiting, withdrawn, declined]);
     expect(sent.map(({ id }) => id)).toEqual([waiting, withdrawn, declined]);
   });
+
+  it("F8: the proposer withdraws a pending proposal, which can then not be accepted", async () => {
+    await ensurePointAccount(student.id);
+    await ensurePointAccount(otherStudent.id);
+    const postId = await createPost(student.id, "seeking");
+    const proposalId = await send(postId, otherStudent.id, NOW);
+
+    expect(await withdrawProposal(proposalId, student.id, NOW)).toEqual({
+      ok: false,
+      code: "notProposer",
+    });
+    expect(await withdrawProposal(proposalId, otherStudent.id, NOW)).toEqual({ ok: true });
+    expect(await readProposal(proposalId)).toEqual({ status: "withdrawn", decidedAt: NOW });
+
+    expect(await acceptProposal(proposalId, student.id, NOW)).toEqual({
+      ok: false,
+      code: "alreadyAnswered",
+    });
+    expect(await readAccount(student.id)).toEqual({ balance: INITIAL_POINTS, reserved: 0 });
+  });
+
+  it("F9: the author declines a pending proposal, and it cannot be answered again", async () => {
+    await ensurePointAccount(student.id);
+    await ensurePointAccount(otherStudent.id);
+    const postId = await createPost(student.id, "seeking");
+    const proposalId = await send(postId, otherStudent.id, NOW);
+
+    expect(await declineProposal(proposalId, otherStudent.id, NOW)).toEqual({
+      ok: false,
+      code: "notAuthor",
+    });
+    expect(await declineProposal(proposalId, student.id, NOW)).toEqual({ ok: true });
+    expect(await readProposal(proposalId)).toEqual({ status: "declined", decidedAt: NOW });
+
+    const later = hoursAfter(NOW, 1);
+    expect(await withdrawProposal(proposalId, otherStudent.id, later)).toEqual({
+      ok: false,
+      code: "alreadyAnswered",
+    });
+    expect(await declineProposal(proposalId, student.id, later)).toEqual({
+      ok: false,
+      code: "alreadyAnswered",
+    });
+    // The first answer stands, with its time.
+    expect(await readProposal(proposalId)).toEqual({ status: "declined", decidedAt: NOW });
+  });
 });
 
 // Sends a proposal that must succeed, and returns its id.
@@ -150,4 +197,12 @@ async function send(postId: string, proposerId: string, now: Date): Promise<stri
   const sent = await sendProposal(postId, proposerId, now);
   if (!sent.ok) throw new Error(`The proposal was refused: ${sent.code}`);
   return sent.proposalId;
+}
+
+async function readProposal(proposalId: string) {
+  const [found] = await db
+    .select({ status: proposal.status, decidedAt: proposal.decidedAt })
+    .from(proposal)
+    .where(eq(proposal.id, proposalId));
+  return found;
 }
