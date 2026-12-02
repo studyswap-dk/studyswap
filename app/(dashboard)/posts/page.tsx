@@ -18,6 +18,7 @@ type PostsPageProps = {
     type?: string | string[];
     tag?: string | string[];
     sort?: string | string[];
+    mine?: string | string[];
   }>;
 };
 
@@ -27,7 +28,7 @@ export default async function PostsPage({ searchParams }: PostsPageProps) {
   const page = parsePage(params.page);
   const user = await requireStudent();
   const [posts, hasOwnPost] = await Promise.all([
-    getPosts({ ...search, page }),
+    getPosts(user.id, { ...search, page }),
     // Without the check the page only stops following along, so an error must not take
     // the posts with it. getPosts handles its own errors and shows that it is unavailable.
     hasListedPost(user.id).catch((error: unknown) => {

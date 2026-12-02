@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, LogOut, UserRound } from "lucide-react";
+import { ChevronDown, FileText, LogOut, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
@@ -62,6 +62,11 @@ export function ProfileMenu({ user }: { user: CurrentUserProfile | null }) {
           <DropdownMenuLinkItem closeOnClick render={<Link href="/profile" />}>
             <UserRound data-icon="inline-start" />
             Profile settings
+          </DropdownMenuLinkItem>
+          {/* F6.3: the same list as the My posts button on /posts. */}
+          <DropdownMenuLinkItem closeOnClick render={<Link href="/posts?mine=1" />}>
+            <FileText data-icon="inline-start" />
+            My posts
           </DropdownMenuLinkItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />

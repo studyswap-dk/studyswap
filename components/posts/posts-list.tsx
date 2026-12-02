@@ -20,7 +20,7 @@ type PostsListProps = {
 };
 
 export function PostsList({ posts, search }: PostsListProps) {
-  const { query, type, tagIds } = search;
+  const { query, type, tagIds, mine } = search;
   const { items, total, pages, page, firstItem, lastItem, unavailable } = posts;
 
   if (unavailable) {
@@ -38,20 +38,30 @@ export function PostsList({ posts, search }: PostsListProps) {
 
   if (items.length === 0) {
     const hasFilters = Boolean(query || type || tagIds.length > 0);
+    // F6.3: My posts has its own texts, so an empty list does not read as if there were no
+    // posts at all.
+    const title = hasFilters
+      ? "No matching posts"
+      : mine
+        ? "You have no posts yet"
+        : "No posts yet";
+    const description = hasFilters
+      ? mine
+        ? "Try changing your search or filters."
+        : "Try changing your search or filters, or clear them to see all open posts."
+      : mine
+        ? "The posts you create appear here, also after you close them."
+        : "Be the first to share a skill or ask another student for help.";
     return (
       <Empty>
-        <EmptyTitle>{hasFilters ? "No matching posts" : "No posts yet"}</EmptyTitle>
-        <EmptyDescription>
-          {hasFilters
-            ? "Try changing your search or filters, or clear them to see all open posts."
-            : "Be the first to share a skill or ask another student for help."}
-        </EmptyDescription>
+        <EmptyTitle>{title}</EmptyTitle>
+        <EmptyDescription>{description}</EmptyDescription>
       </Empty>
     );
   }
 
   return (
-    <section aria-label="StudySwap posts" className="flex flex-col gap-4">
+    <section aria-label={mine ? "Your posts" : "StudySwap posts"} className="flex flex-col gap-4">
       <div className="flex items-center justify-between text-sm text-muted-foreground">
         <p>
           Showing {firstItem}–{lastItem} of {total}
@@ -77,6 +87,8 @@ export function PostsList({ posts, search }: PostsListProps) {
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                   <div className="flex items-center gap-2">
                     <PostTypeBadge type={post.type} />
+                    {/* F6.3: only under My posts, the one place a closed post is listed. */}
+                    {post.status === "closed" ? <Badge variant="outline">Closed</Badge> : null}
                     {post.pendingProposalCount ? (
                       <Link
                         href="/proposals"
@@ -220,14 +232,15 @@ function Pagination({ search, page, pages }: { search: PostSearch; page: number;
   );
 }
 
-// The address of a page with the same search, filters and sort order, so changing page
-// keeps them. parsePostSearch reads them back.
-function pageHref(page: number, { query, type, tagIds, sort }: PostSearch) {
+// The address of a page with the same search, filters, sort order and My posts, so
+// changing page keeps them. parsePostSearch reads them back.
+function pageHref(page: number, { query, type, tagIds, sort, mine }: PostSearch) {
   const searchParams = new URLSearchParams();
   if (query) searchParams.set("q", query);
   if (type) searchParams.set("type", type);
   for (const tagId of tagIds) searchParams.append("tag", tagId);
   if (sort !== "newest") searchParams.set("sort", sort);
+  if (mine) searchParams.set("mine", "1");
   if (page > 1) searchParams.set("page", String(page));
   const search = searchParams.toString();
   return search ? `/posts?${search}` : "/posts";
