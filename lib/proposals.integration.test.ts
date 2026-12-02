@@ -2,7 +2,7 @@ import { and, count, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { db } from "@/db";
-import { agreement, conversation, post, proposal } from "@/db/schema";
+import { agreement, conversation, post, profile, proposal } from "@/db/schema";
 import { AGREEMENT_DURATION_DAYS } from "@/domain/agreement";
 import { INITIAL_POINTS } from "@/domain/point-account";
 import { ensurePointAccount } from "@/lib/point-account";
@@ -120,6 +120,23 @@ describe("proposals against the database", () => {
 
     expect(await countPendingProposals(student.id)).toBe(1);
     expect(await countPendingProposals(otherStudent.id)).toBe(1);
+  });
+
+  it("F1, F18: a proposal shows the other student's programme and rating, also without reviews", async () => {
+    await db
+      .insert(profile)
+      .values({ userId: otherStudent.id, programme: "bachelor-computer-science" });
+    await send(await createPost(student.id, "offering"), otherStudent.id, NOW);
+
+    const [received] = await getReceivedProposals(student.id);
+    const [sent] = await getSentProposals(otherStudent.id);
+
+    expect(received).toMatchObject({
+      otherProgramme: "bachelor-computer-science",
+      otherRating: { average: 0, count: 0 },
+    });
+    // The student has no profile, so there is no programme to show.
+    expect(sent.otherProgramme).toBeNull();
   });
 
   it("F8, F9: the proposals waiting for an answer come first, then the newest", async () => {

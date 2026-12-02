@@ -141,7 +141,7 @@ describe("closing a post against the database", () => {
     ]).toContainEqual(outcome);
   });
 
-  it("F7, NF2: a proposal sent while the post is closed is either refused or declined, never left waiting", async () => {
+  it("F7: a proposal sent while the post is closed is either refused or declined, never left waiting", async () => {
     const postId = await createPost(student.id, "offering");
 
     const [closed, sent] = await Promise.all([
