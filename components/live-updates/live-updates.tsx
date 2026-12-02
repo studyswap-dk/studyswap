@@ -14,6 +14,8 @@ import { useLiveUpdates } from "./use-live-updates";
 // - /proposals, where a proposal can arrive, be accepted, declined or withdrawn (F8, F9)
 // - /agreements, where the other party can mark the help done, confirm, cancel or
 //   dispute (F11 to F15)
+// - /posts, for a student with an open post of their own, where a proposal can arrive,
+//   so the number at Proposals and the badge on the post follow (F9)
 export function LiveUpdates() {
   useLiveUpdates();
   return null;

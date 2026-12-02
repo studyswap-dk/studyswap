@@ -5,7 +5,15 @@ import { db } from "@/db";
 import { agreement, post, proposal } from "@/db/schema";
 import { AGREEMENT_DURATION_DAYS } from "@/domain/agreement";
 import { INITIAL_POINTS } from "@/domain/point-account";
-import { acceptProposal, sendProposal } from "@/lib/proposals";
+import {
+  acceptProposal,
+  countPendingProposals,
+  declineProposal,
+  getReceivedProposals,
+  getSentProposals,
+  sendProposal,
+  withdrawProposal,
+} from "@/lib/proposals";
 import { resetDatabase } from "@/test/integration/database";
 import {
   createAgreement,
@@ -98,4 +106,48 @@ describe("proposals against the database", () => {
     });
     expect(await db.select({ id: agreement.id }).from(agreement)).toHaveLength(INITIAL_POINTS);
   });
+
+  it("F9, NF5: counts only the proposals on the student's own posts that wait for an answer", async () => {
+    const waitingPost = await createPost(student.id, "offering");
+    const declinedPost = await createPost(student.id, "offering");
+    const theirPost = await createPost(otherStudent.id, "offering");
+    await send(waitingPost, otherStudent.id, NOW);
+    const declined = await send(declinedPost, otherStudent.id, NOW);
+    expect(await declineProposal(declined, student.id, NOW)).toEqual({ ok: true });
+    // Sent by the student, so it waits for the other student's answer, not theirs.
+    await send(theirPost, student.id, NOW);
+
+    expect(await countPendingProposals(student.id)).toBe(1);
+    expect(await countPendingProposals(otherStudent.id)).toBe(1);
+  });
+
+  it("F8, F9: the proposals waiting for an answer come first, then the newest", async () => {
+    // The waiting proposal is the oldest, so newest first alone would put it last.
+    const waiting = await send(await createPost(student.id, "offering"), otherStudent.id, NOW);
+    const declined = await send(
+      await createPost(student.id, "offering"),
+      otherStudent.id,
+      hoursAfter(NOW, 1),
+    );
+    const withdrawn = await send(
+      await createPost(student.id, "offering"),
+      otherStudent.id,
+      hoursAfter(NOW, 2),
+    );
+    await declineProposal(declined, student.id, hoursAfter(NOW, 3));
+    await withdrawProposal(withdrawn, otherStudent.id, hoursAfter(NOW, 3));
+
+    const received = await getReceivedProposals(student.id);
+    const sent = await getSentProposals(otherStudent.id);
+
+    expect(received.map(({ id }) => id)).toEqual([waiting, withdrawn, declined]);
+    expect(sent.map(({ id }) => id)).toEqual([waiting, withdrawn, declined]);
+  });
 });
+
+// Sends a proposal that must succeed, and returns its id.
+async function send(postId: string, proposerId: string, now: Date): Promise<string> {
+  const sent = await sendProposal(postId, proposerId, now);
+  if (!sent.ok) throw new Error(`The proposal was refused: ${sent.code}`);
+  return sent.proposalId;
+}

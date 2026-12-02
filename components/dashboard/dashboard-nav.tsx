@@ -5,7 +5,13 @@ import { DashboardNavigation } from "@/components/dashboard/dashboard-navigation
 import { ProfileMenu } from "@/components/dashboard/profile-menu";
 import type { CurrentUserProfile } from "@/lib/current-user";
 
-export function DashboardNav({ user }: { user: CurrentUserProfile | null }) {
+export function DashboardNav({
+  user,
+  pendingProposals,
+}: {
+  user: CurrentUserProfile | null;
+  pendingProposals: number;
+}) {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
       <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6 lg:px-8">
@@ -20,7 +26,10 @@ export function DashboardNav({ user }: { user: CurrentUserProfile | null }) {
           />
         </Link>
 
-        <DashboardNavigation isModerator={user?.isModerator ?? false} />
+        <DashboardNavigation
+          isModerator={user?.isModerator ?? false}
+          pendingProposals={pendingProposals}
+        />
 
         <ProfileMenu user={user} />
       </div>

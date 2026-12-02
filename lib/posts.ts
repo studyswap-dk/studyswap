@@ -44,13 +44,19 @@ export type Post = {
   // F10: how many students have written to the author about the post. Only set on the
   // signed-in student's own posts.
   conversationCount: number | null;
+  // F9: how many proposals on the post wait for the author's answer. Only set on the
+  // signed-in student's own posts, like conversationCount.
+  pendingProposalCount: number | null;
   // F18: the author's average rating, so a student can see who they would make an
   // agreement with before opening the post. Only set on other students' posts, the
   // opposite of conversationCount, so a card shows one of them.
   authorRating: ReviewSummary | null;
 };
 
-export type PostDetail = Omit<Post, "conversationCount" | "authorRating" | "tags"> & {
+export type PostDetail = Omit<
+  Post,
+  "conversationCount" | "pendingProposalCount" | "authorRating" | "tags"
+> & {
   authorId: string;
   status: (typeof postStatus.enumValues)[number];
 };
@@ -117,6 +123,7 @@ export async function getPosts({
         authorProgramme: profile.programme,
         authorId: post.authorId,
         conversationCount: sql<number>`(select count(*) from ${conversation} where ${conversation.postId} = ${post.id})::int`,
+        pendingProposalCount: sql<number>`(select count(*) from ${proposal} where ${proposal.postId} = ${post.id} and ${proposal.status} = 'pending')::int`,
       })
       .from(post)
       .innerJoin(userInNeonAuth, eq(post.authorId, userInNeonAuth.id))
@@ -156,10 +163,11 @@ export async function getPosts({
     );
 
     return {
-      items: rows.map(({ authorId, conversationCount, ...item }) => ({
+      items: rows.map(({ authorId, conversationCount, pendingProposalCount, ...item }) => ({
         ...item,
         tags: tagsByPost.get(item.id) ?? [],
         conversationCount: isOwn(authorId) ? conversationCount : null,
+        pendingProposalCount: isOwn(authorId) ? pendingProposalCount : null,
         authorRating: isOwn(authorId) ? null : (ratings.get(authorId) ?? { average: 0, count: 0 }),
       })) as Post[],
       tagOptions,
@@ -289,4 +297,17 @@ function sortOrder(sort: PostSort) {
     default:
       return [desc(post.createdAt), asc(post.id)];
   }
+}
+
+// F9, NF5.1: whether the student has a post of their own that can get proposals, so /posts
+// follows along only for them. Without one, nothing on /posts can change because of
+// another student's proposal, so the page does not ask the server every few seconds. The
+// caller passes a userId from requireStudent() in this request.
+export async function hasListedPost(userId: string): Promise<boolean> {
+  const [found] = await db
+    .select({ id: post.id })
+    .from(post)
+    .where(and(eq(post.authorId, userId), inArray(post.status, [...LISTED_POST_STATUSES])))
+    .limit(1);
+  return found !== undefined;
 }

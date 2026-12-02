@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { post, proposal } from "@/db/schema";
 import { INITIAL_POINTS } from "@/domain/point-account";
 import { ensurePointAccount } from "@/lib/point-account";
-import { closePost } from "@/lib/posts";
+import { closePost, hasListedPost } from "@/lib/posts";
 import { acceptProposal, sendProposal } from "@/lib/proposals";
 import { resetDatabase } from "@/test/integration/database";
 import {
@@ -160,5 +160,29 @@ describe("closing a post against the database", () => {
       // Sent first: the close declines it.
       { close: "ok", send: "ok", post: "closed", proposals: ["declined"] },
     ]).toContainEqual(outcome);
+  });
+});
+
+describe("hasListedPost against the database", () => {
+  // No point accounts and no expectPointsConsistent: these tests move no points.
+  beforeEach(resetDatabase);
+
+  it("F9, NF5.1: is true when the student has an open post", async () => {
+    await createPost(student.id, "offering");
+
+    expect(await hasListedPost(student.id)).toBe(true);
+  });
+
+  it("F9, NF5.1: is false when the student's only post is closed", async () => {
+    const postId = await createPost(student.id, "offering");
+    expect(await closePost(postId, student.id, NOW)).toEqual({ ok: true });
+
+    expect(await hasListedPost(student.id)).toBe(false);
+  });
+
+  it("F9, NF5.1: is false when only another student has an open post", async () => {
+    await createPost(otherStudent.id, "offering");
+
+    expect(await hasListedPost(student.id)).toBe(false);
   });
 });

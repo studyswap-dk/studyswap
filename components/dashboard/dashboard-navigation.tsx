@@ -57,6 +57,14 @@ function isActivePath(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+// F9, NF5: the proposals waiting for the student's answer, read by a screen reader as part
+// of the link or the menu button, so the number is not read on its own.
+function pendingText(pending: number) {
+  return pending === 1
+    ? "1 proposal waiting for your answer"
+    : `${pending} proposals waiting for your answer`;
+}
+
 function NavigationLink({
   href,
   label,
@@ -64,6 +72,7 @@ function NavigationLink({
   pathname,
   onNavigate,
   mobile = false,
+  pending = 0,
 }: {
   href: string;
   label: string;
@@ -71,6 +80,8 @@ function NavigationLink({
   pathname: string;
   onNavigate?: () => void;
   mobile?: boolean;
+  // Only for Proposals. 0 shows nothing.
+  pending?: number;
 }) {
   const isActive = isActivePath(pathname, href);
 
@@ -91,11 +102,35 @@ function NavigationLink({
     >
       <Icon data-icon="inline-start" aria-hidden="true" />
       {label}
+      {pending > 0 ? (
+        <>
+          {/* Inverted on the active link, which is already the primary colour. */}
+          <span
+            aria-hidden="true"
+            className={cn(
+              "min-w-5 rounded-full px-1.5 text-center text-xs leading-5 font-semibold tabular-nums",
+              mobile ? "ml-auto" : "ml-0.5",
+              isActive
+                ? "bg-primary-foreground text-primary"
+                : "bg-primary text-primary-foreground",
+            )}
+          >
+            {pending}
+          </span>
+          <span className="sr-only">, {pendingText(pending)}</span>
+        </>
+      ) : null}
     </Button>
   );
 }
 
-export function DashboardNavigation({ isModerator }: { isModerator: boolean }) {
+export function DashboardNavigation({
+  isModerator,
+  pendingProposals,
+}: {
+  isModerator: boolean;
+  pendingProposals: number;
+}) {
   const pathname = usePathname();
   const items = isModerator ? [...navigation, moderationItem] : navigation;
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -107,7 +142,12 @@ export function DashboardNavigation({ isModerator }: { isModerator: boolean }) {
     <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5 xl:justify-center">
       <nav aria-label="Dashboard" className="hidden items-center gap-1 xl:flex">
         {items.map((item) => (
-          <NavigationLink key={item.href} {...item} pathname={pathname} />
+          <NavigationLink
+            key={item.href}
+            {...item}
+            pathname={pathname}
+            pending={item.href === "/proposals" ? pendingProposals : 0}
+          />
         ))}
 
         <Button
@@ -143,12 +183,24 @@ export function DashboardNavigation({ isModerator }: { isModerator: boolean }) {
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Open navigation menu"
-              className="xl:hidden"
+              aria-label={
+                pendingProposals > 0
+                  ? `Open navigation menu, ${pendingText(pendingProposals)}`
+                  : "Open navigation menu"
+              }
+              className="relative xl:hidden"
             />
           }
         >
           <Menu aria-hidden="true" />
+          {/* Below xl the links are in the menu, so a dot on the button says that a
+              proposal waits, before the menu is opened. */}
+          {pendingProposals > 0 ? (
+            <span
+              aria-hidden="true"
+              className="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary"
+            />
+          ) : null}
         </SheetTrigger>
         {/* The whole screen on a phone, a panel from the left from md, where the full menu
             is not shown until xl, so a laptop or a tall screen does not get a white page. */}
@@ -185,6 +237,7 @@ export function DashboardNavigation({ isModerator }: { isModerator: boolean }) {
                 pathname={pathname}
                 onNavigate={() => setIsMobileMenuOpen(false)}
                 mobile
+                pending={item.href === "/proposals" ? pendingProposals : 0}
               />
             ))}
             <Separator className="my-2" />

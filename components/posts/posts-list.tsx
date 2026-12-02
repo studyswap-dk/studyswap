@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 
 import { buttonVariants } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Badge, badgeVariants } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty, EmptyDescription, EmptyTitle } from "@/components/ui/empty";
 import { cn } from "@/lib/utils";
@@ -64,22 +64,50 @@ export function PostsList({ posts, search }: PostsListProps) {
       <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {items.map((post) => (
           <li key={post.id}>
-            {/* The title is the link, and it covers the whole card, so the card is one
-                link for screen readers and can be clicked anywhere. */}
+            {/* The title is the link, and it covers the whole card, so the card can be
+                clicked anywhere. On the student's own posts the badge for pending
+                proposals is a second link, lifted above the title's cover. */}
             <Card className="relative h-full gap-5 transition-shadow focus-within:ring-3 focus-within:ring-ring/40 hover:shadow-md">
               <CardHeader className="gap-3">
-                <div className="flex items-center justify-between gap-3">
-                  <PostTypeBadge type={post.type} />
+                {/* F9: on the student's own posts, the proposals that wait for their
+                    answer stand beside the type, in the top line with the card's status,
+                    so the bottom line and the height of the card stay the same. It fits on
+                    a 360 px phone. On a 320 px phone the date wraps to a line of its own
+                    on the right instead of running off the card. */}
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                  <div className="flex items-center gap-2">
+                    <PostTypeBadge type={post.type} />
+                    {post.pendingProposalCount ? (
+                      <Link
+                        href="/proposals"
+                        className={cn(
+                          badgeVariants(),
+                          "relative z-10 outline-none hover:bg-primary/90 focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                        )}
+                      >
+                        {/* Short, so the type, this and the date fit on one line on a
+                            phone. A screen reader hears the rest. */}
+                        {post.pendingProposalCount} <span className="sr-only">proposals </span>
+                        waiting
+                        <span className="sr-only"> for your answer</span>
+                      </Link>
+                    ) : null}
+                  </div>
                   <time
                     dateTime={post.createdAt.toISOString()}
-                    className="text-xs text-muted-foreground"
+                    className="ml-auto shrink-0 text-xs text-muted-foreground"
                   >
                     {formatDate(post.createdAt)}
                   </time>
                 </div>
                 <CardTitle className="text-xl leading-snug">
+                  {/* No prefetch: the app has no loading.js, so a prefetch holds no page
+                      data and a click is not noticeably slower without it, and
+                      LiveUpdates would otherwise fetch it again for every card every 5
+                      seconds. See docs/live-updates.md. */}
                   <Link
                     href={`/posts/${post.id}`}
+                    prefetch={false}
                     className="outline-none after:absolute after:inset-0 after:content-['']"
                   >
                     {post.title}
@@ -128,6 +156,7 @@ export function PostsList({ posts, search }: PostsListProps) {
   );
 }
 
+// The page links are not prefetched, for the same reason as the title links.
 function Pagination({ search, page, pages }: { search: PostSearch; page: number; pages: number }) {
   const pageRange = pageWindow(page, pages);
 
@@ -136,6 +165,7 @@ function Pagination({ search, page, pages }: { search: PostSearch; page: number;
       {page > 1 ? (
         <Link
           href={pageHref(page - 1, search)}
+          prefetch={false}
           aria-label="Previous page"
           className={buttonVariants({ variant: "outline", size: "icon" })}
         >
@@ -156,6 +186,7 @@ function Pagination({ search, page, pages }: { search: PostSearch; page: number;
         <Link
           key={value}
           href={pageHref(value, search)}
+          prefetch={false}
           aria-current={value === page ? "page" : undefined}
           className={buttonVariants({
             variant: value === page ? "default" : "outline",
@@ -168,6 +199,7 @@ function Pagination({ search, page, pages }: { search: PostSearch; page: number;
       {page < pages ? (
         <Link
           href={pageHref(page + 1, search)}
+          prefetch={false}
           aria-label="Next page"
           className={buttonVariants({ variant: "outline", size: "icon" })}
         >
