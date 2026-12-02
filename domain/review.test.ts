@@ -51,6 +51,10 @@ describe("parseReviewScore", () => {
     expect(parseReviewScore("5")).toBe(5);
   });
 
+  it("F17: accepts a score given as a number, not only as text from the form", () => {
+    expect(parseReviewScore(3)).toBe(3);
+  });
+
   it.each([0, 6, 2.5, "0", "6", "01", "3.5", null, undefined])(
     "F17: rejects an invalid score %s",
     (score) => {

@@ -18,12 +18,18 @@ vi.mock("next/navigation", () => ({
 
 // The tests below decide the environment themselves, so the developer's own shell
 // cannot turn EXTRA_ALLOWED_EMAILS on.
+// Every test starts from fresh mocks, so an answer set up with mockResolvedValueOnce in
+// one test can never be used by the next.
 beforeEach(() => {
   vi.stubEnv("VERCEL_ENV", undefined);
   vi.stubEnv("EXTRA_ALLOWED_EMAILS", undefined);
+  neonAuth.signIn.emailOtp.mockReset();
+  neonAuth.emailOtp.sendVerificationOtp.mockReset();
+  neonAuth.signOut.mockReset();
 });
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.restoreAllMocks();
 });
 
 const EMAIL = "202412345@post.au.dk";
@@ -101,6 +107,36 @@ describe("loginAction", () => {
     expect(result).toEqual({ step: "code", email: EMAIL, error });
   });
 
+  it("F1: sends a code to a student address and asks for it", async () => {
+    neonAuth.emailOtp.sendVerificationOtp.mockResolvedValueOnce({ data: {}, error: null });
+
+    const result = await loginAction(
+      { step: "email" },
+      form({ intent: "send-code", email: ` ${EMAIL.toUpperCase()} ` }),
+    );
+
+    expect(result).toEqual({ step: "code", email: EMAIL });
+    expect(neonAuth.emailOtp.sendVerificationOtp).toHaveBeenCalledWith(
+      expect.objectContaining({ email: EMAIL }),
+    );
+  });
+
+  it("F1: signs in a student with the right code and sends them to /posts", async () => {
+    neonAuth.signIn.emailOtp.mockResolvedValueOnce({
+      data: { user: { email: EMAIL } },
+      error: null,
+    });
+
+    await expect(
+      loginAction(
+        { step: "code", email: EMAIL },
+        form({ intent: "verify-code", email: EMAIL, code: "123456" }),
+      ),
+    ).rejects.toThrow("redirect to /posts");
+    expect(neonAuth.signIn.emailOtp).toHaveBeenCalledWith({ email: EMAIL, otp: "123456" });
+    expect(neonAuth.signOut).not.toHaveBeenCalled();
+  });
+
   it("F1, NF1: a code that Neon Auth could not send is shown as our own sendFailed", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     neonAuth.emailOtp.sendVerificationOtp.mockResolvedValueOnce({
@@ -135,7 +171,6 @@ describe("loginAction", () => {
     it("F1: rejects the extra address in production without asking Neon Auth", async () => {
       vi.stubEnv("VERCEL_ENV", "production");
       vi.stubEnv("EXTRA_ALLOWED_EMAILS", EXTRA);
-      neonAuth.emailOtp.sendVerificationOtp.mockClear();
 
       const result = await loginAction(
         { step: "email" },

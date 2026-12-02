@@ -23,4 +23,9 @@ describe("isModeratorRole", () => {
     expect(isModeratorRole(["user"])).toBe(false);
     expect(isModeratorRole(42)).toBe(false);
   });
+
+  it("F21: an entry in a list that is not text is skipped, not read as a role", () => {
+    expect(isModeratorRole([42, "user"])).toBe(false);
+    expect(isModeratorRole([42, "moderator"])).toBe(true);
+  });
 });

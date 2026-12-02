@@ -179,10 +179,12 @@ Before a task is done, run `lint`, `format`, `typecheck` and `test`, and `test:i
 | `202412345@au.dk` | A student number at the wrong AU domain |
 | `student@post.au.dk` | An address at post.au.dk without a student number |
 | `202412abc@post.au.dk` | A student number with letters in it |
+| `s202412345@post.au.dk` | A student number with a letter in front of it |
 | `student@example.com` | An address outside AU |
 | `202412345@post.au.dk.example.com` | A domain that only starts like AU's |
 | `student@example.com.example.com` | A domain that only starts like an extra address |
 | `202412345@@post.au.dk` | A malformed address |
+| `student@example.com student@example.com` | Two addresses without a comma between them, in the list of extra addresses |
 
 **User interface**
 - UI text is in English

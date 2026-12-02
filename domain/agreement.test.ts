@@ -89,23 +89,31 @@ const validCases: {
 ];
 
 describe("decide", () => {
-  it("F12: the receiver confirms an accepted agreement", () => {
-    const result = decide(base, { kind: "confirm" }, "receiver", now);
-
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(result.newStatus).toBe("completed");
+  it("F12: the receiver confirms an accepted agreement, which releases the points and saves when", () => {
+    expect(decide(base, { kind: "confirm" }, "receiver", now)).toEqual({
+      ok: true,
+      newStatus: "completed",
+      transactions: [
+        { userId: "helper", amount: 1, type: "release" },
+        { userId: "receiver", amount: -1, type: "release" },
+      ],
+      timestamps: { receiverConfirmedAt: now },
+    });
   });
   it("F12: the helper cannot confirm", () => {
     const result = decide(base, { kind: "confirm" }, "helper", now);
     expect(result).toEqual({ ok: false, code: "notReceiver" });
   });
 
-  it("F12: a completed agreement cannot be confirmed again", () => {
-    const completed = { ...base, status: "completed" as const };
-    const result = decide(completed, { kind: "confirm" }, "receiver", now);
-    expect(result).toEqual({ ok: false, code: "notActive" });
-  });
+  it.each(["completed", "cancelled", "expired", "disputed"] as const)(
+    "F12: an agreement with status %s cannot be confirmed",
+    (status) => {
+      expect(decide({ ...base, status }, { kind: "confirm" }, "receiver", now)).toEqual({
+        ok: false,
+        code: "notActive",
+      });
+    },
+  );
   it("F13: the helper cannot mark the help as done twice", () => {
     const alreadyMarked = { ...base, helperConfirmedAt: new Date("2026-09-25T10:00:00Z") };
     const result = decide(alreadyMarked, { kind: "markDone" }, "helper", now);
@@ -159,8 +167,8 @@ describe("decide", () => {
     expect(result).toEqual({ ok: false, code: "notMarkedDone" });
   });
 
-  it("F15: the helper cannot dispute", () => {
-    const result = decide(marked, { kind: "dispute", reason: "..." }, "helper", now);
+  it.each(["helper", "someone-else"])("F15: %s cannot dispute", (actor) => {
+    const result = decide(marked, { kind: "dispute", reason: "..." }, actor, now);
     expect(result).toEqual({ ok: false, code: "notReceiver" });
   });
 
@@ -184,11 +192,14 @@ describe("decide", () => {
       "moderator",
       now,
     );
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(result.newStatus).toBe("completed");
-    const sum = result.transactions.reduce((acc, p) => acc + p.amount, 0);
-    expect(sum).toBe(0);
+    expect(result).toEqual({
+      ok: true,
+      newStatus: "completed",
+      transactions: [
+        { userId: "helper", amount: 1, type: "release" },
+        { userId: "receiver", amount: -1, type: "release" },
+      ],
+    });
   });
 
   it("F16: a dispute cannot be resolved on an agreement that is not disputed", () => {
@@ -302,9 +313,10 @@ describe("decide: system actions and deadlines", () => {
   it.each(["completed", "cancelled", "expired", "disputed"] as const)(
     "F14: an agreement with status %s cannot expire",
     (status) => {
-      expect(decide({ ...base, status }, { kind: "expire" }, SYSTEM_ACTOR, expiresAt).ok).toBe(
-        false,
-      );
+      expect(decide({ ...base, status }, { kind: "expire" }, SYSTEM_ACTOR, expiresAt)).toEqual({
+        ok: false,
+        code: "notActive",
+      });
     },
   );
 

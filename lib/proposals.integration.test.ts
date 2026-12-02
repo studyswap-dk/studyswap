@@ -1,10 +1,11 @@
-import { eq } from "drizzle-orm";
+import { and, count, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { db } from "@/db";
-import { agreement, post, proposal } from "@/db/schema";
+import { agreement, conversation, post, proposal } from "@/db/schema";
 import { AGREEMENT_DURATION_DAYS } from "@/domain/agreement";
 import { INITIAL_POINTS } from "@/domain/point-account";
+import { ensurePointAccount } from "@/lib/point-account";
 import {
   acceptProposal,
   countPendingProposals,
@@ -143,6 +144,119 @@ describe("proposals against the database", () => {
     expect(received.map(({ id }) => id)).toEqual([waiting, withdrawn, declined]);
     expect(sent.map(({ id }) => id)).toEqual([waiting, withdrawn, declined]);
   });
+
+  it("F8: the proposer withdraws a pending proposal, which can then not be accepted", async () => {
+    await ensurePointAccount(student.id);
+    await ensurePointAccount(otherStudent.id);
+    const postId = await createPost(student.id, "seeking");
+    const proposalId = await send(postId, otherStudent.id, NOW);
+
+    expect(await withdrawProposal(proposalId, student.id, NOW)).toEqual({
+      ok: false,
+      code: "notProposer",
+    });
+    expect(await withdrawProposal(proposalId, otherStudent.id, NOW)).toEqual({ ok: true });
+    expect(await readProposal(proposalId)).toEqual({ status: "withdrawn", decidedAt: NOW });
+
+    expect(await acceptProposal(proposalId, student.id, NOW)).toEqual({
+      ok: false,
+      code: "alreadyAnswered",
+    });
+    expect(await readAccount(student.id)).toEqual({ balance: INITIAL_POINTS, reserved: 0 });
+  });
+
+  it("F9: the author declines a pending proposal, and it cannot be answered again", async () => {
+    await ensurePointAccount(student.id);
+    await ensurePointAccount(otherStudent.id);
+    const postId = await createPost(student.id, "seeking");
+    const proposalId = await send(postId, otherStudent.id, NOW);
+
+    expect(await declineProposal(proposalId, otherStudent.id, NOW)).toEqual({
+      ok: false,
+      code: "notAuthor",
+    });
+    expect(await declineProposal(proposalId, student.id, NOW)).toEqual({ ok: true });
+    expect(await readProposal(proposalId)).toEqual({ status: "declined", decidedAt: NOW });
+
+    const later = hoursAfter(NOW, 1);
+    expect(await withdrawProposal(proposalId, otherStudent.id, later)).toEqual({
+      ok: false,
+      code: "alreadyAnswered",
+    });
+    expect(await declineProposal(proposalId, student.id, later)).toEqual({
+      ok: false,
+      code: "alreadyAnswered",
+    });
+    // The first answer stands, with its time.
+    expect(await readProposal(proposalId)).toEqual({ status: "declined", decidedAt: NOW });
+  });
+
+  it("F8, NF2: the same proposal sent twice at the same time is saved once", async () => {
+    await ensurePointAccount(student.id);
+    await ensurePointAccount(otherStudent.id);
+    const postId = await createPost(student.id, "seeking");
+
+    const results = await Promise.all([
+      sendProposal(postId, otherStudent.id, NOW),
+      sendProposal(postId, otherStudent.id, NOW),
+    ]);
+
+    // Both can pass the rule before either has saved. The unique index on pending
+    // proposals refuses the second, with the same code as the rule gives.
+    expect(results.filter((result) => result.ok)).toHaveLength(1);
+    expect(results.find((result) => !result.ok)).toEqual({ ok: false, code: "alreadyPending" });
+    const pending = await db
+      .select({ id: proposal.id })
+      .from(proposal)
+      .where(and(eq(proposal.postId, postId), eq(proposal.status, "pending")));
+    expect(pending).toHaveLength(1);
+    const [{ conversations }] = await db
+      .select({ conversations: count() })
+      .from(conversation)
+      .where(eq(conversation.postId, postId));
+    expect(conversations).toBe(1);
+  });
+
+  it("F8, F9, NF2: accepting and withdrawing at the same time end with one of them", async () => {
+    await ensurePointAccount(student.id);
+    await ensurePointAccount(otherStudent.id);
+    const postId = await createPost(student.id, "seeking");
+    const proposalId = await send(postId, otherStudent.id, NOW);
+
+    const [accepted, withdrawn] = await Promise.all([
+      acceptProposal(proposalId, student.id, NOW),
+      withdrawProposal(proposalId, otherStudent.id, NOW),
+    ]);
+
+    // The proposal is locked, so the second waits and finds it answered. Either can win,
+    // so the test checks that the outcome is one of the two that make sense.
+    const agreements = await db
+      .select({ id: agreement.id })
+      .from(agreement)
+      .where(eq(agreement.proposalId, proposalId));
+    expect([
+      {
+        accepted: "ok",
+        withdrawn: "alreadyAnswered",
+        proposal: "accepted",
+        agreements: 1,
+        receiver: { balance: INITIAL_POINTS, reserved: 1 },
+      },
+      {
+        accepted: "alreadyAnswered",
+        withdrawn: "ok",
+        proposal: "withdrawn",
+        agreements: 0,
+        receiver: { balance: INITIAL_POINTS, reserved: 0 },
+      },
+    ]).toContainEqual({
+      accepted: accepted.ok ? "ok" : accepted.code,
+      withdrawn: withdrawn.ok ? "ok" : withdrawn.code,
+      proposal: (await readProposal(proposalId)).status,
+      agreements: agreements.length,
+      receiver: await readAccount(student.id),
+    });
+  });
 });
 
 // Sends a proposal that must succeed, and returns its id.
@@ -150,4 +264,12 @@ async function send(postId: string, proposerId: string, now: Date): Promise<stri
   const sent = await sendProposal(postId, proposerId, now);
   if (!sent.ok) throw new Error(`The proposal was refused: ${sent.code}`);
   return sent.proposalId;
+}
+
+async function readProposal(proposalId: string) {
+  const [found] = await db
+    .select({ status: proposal.status, decidedAt: proposal.decidedAt })
+    .from(proposal)
+    .where(eq(proposal.id, proposalId));
+  return found;
 }
