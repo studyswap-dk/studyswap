@@ -29,6 +29,7 @@ describe("POST /api/webhooks/neon-auth", () => {
 
   afterEach(() => {
     vi.unstubAllEnvs();
+    vi.restoreAllMocks();
   });
 
   it("F1: lets Neon Auth create a user with a student address", async () => {
@@ -75,11 +76,13 @@ describe("POST /api/webhooks/neon-auth", () => {
 
   it("F1: answers 503 when the signature cannot be checked, for example without Neon's keys", async () => {
     verifyNeonAuthWebhook.mockRejectedValue(new Error("No keys"));
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
 
     const response = await POST(beforeCreate("202412345@post.au.dk"));
 
     expect(response.status).toBe(503);
+    // The log is the only trace in production of why sign-ups stopped.
+    expect(logged).toHaveBeenCalled();
   });
 
   it("F1: refuses a body that is not JSON before checking the signature", async () => {

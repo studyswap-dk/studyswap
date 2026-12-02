@@ -33,13 +33,13 @@ describe("verifyNeonAuthWebhook", () => {
   // Five minutes either way is allowed. A second inside and a second outside, so the
   // time the test itself takes cannot move a case across the limit.
   it.each([
-    ["old", -1, true],
-    ["old", 1, false],
-    ["ahead", -1, true],
-    ["ahead", 1, false],
+    ["old", "inside", -1, true],
+    ["old", "outside", 1, false],
+    ["ahead", "inside", -1, true],
+    ["ahead", "outside", 1, false],
   ] as const)(
-    "F1: boundary: a timestamp five minutes %s, give or take %i second, verifies: %s",
-    async (direction, secondsPastLimit, verifies) => {
+    "F1: boundary: a timestamp five minutes %s, one second %s the limit, verifies: %s",
+    async (direction, _side, secondsPastLimit, verifies) => {
       const offsetMs = 5 * 60 * 1000 + secondsPastLimit * 1000;
       const request = await createSignedRequest(
         Date.now() + (direction === "old" ? -offsetMs : offsetMs),
