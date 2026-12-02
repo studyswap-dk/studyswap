@@ -13,6 +13,7 @@ import {
   integer,
   pgEnum,
   pgTable,
+  smallint,
   text,
   timestamp,
   unique,
@@ -151,7 +152,8 @@ export const agreement = pgTable(
     receiverId: uuid()
       .notNull()
       .references(() => userInNeonAuth.id),
-    // F11: the party who cancelled the agreement.
+    // Who cancelled the agreement: a party (F11), or the moderator who upheld a dispute
+    // (F16) or removed the post (F22).
     cancelledById: uuid().references(() => userInNeonAuth.id),
     points: integer().notNull(),
     status: agreementStatus().notNull().default("accepted"),
@@ -164,7 +166,7 @@ export const agreement = pgTable(
     receiverConfirmedAt: timestamp({ withTimezone: true }),
     // Set when the agreement becomes completed (F12, F13, F16).
     completedAt: timestamp({ withTimezone: true }),
-    // Set when the agreement becomes cancelled (F11, F16).
+    // Set when the agreement becomes cancelled (F11, F16, F22).
     cancelledAt: timestamp({ withTimezone: true }),
   },
   (table) => [
@@ -172,6 +174,63 @@ export const agreement = pgTable(
     check("agreement_parties_differ", sql`${table.helperId} <> ${table.receiverId}`),
     index("agreement_helperId_idx").on(table.helperId),
     index("agreement_receiverId_idx").on(table.receiverId),
+  ],
+);
+
+// F15, F16: the receiver disputes the help, and a moderator upholds or rejects it.
+// Saved and closed together with the agreement's status in applyAgreementAction.
+export const disputeStatus = pgEnum("disputeStatus", ["open", "upheld", "rejected"]);
+
+export const dispute = pgTable(
+  "dispute",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    // An agreement can only be disputed once.
+    agreementId: uuid()
+      .notNull()
+      .unique()
+      .references(() => agreement.id),
+    reason: text().notNull(),
+    status: disputeStatus().notNull().default("open"),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    // Who decided the dispute and when. Set together when it is no longer open.
+    resolvedById: uuid().references(() => userInNeonAuth.id),
+    resolvedAt: timestamp({ withTimezone: true }),
+  },
+  (table) => [
+    check("dispute_reason_not_blank", sql`btrim(${table.reason}) <> ''`),
+    // F16: a decided dispute always has both resolvedAt and resolvedById.
+    check(
+      "dispute_resolved_when_not_open",
+      sql`(${table.status} = 'open') = (${table.resolvedAt} IS NULL) AND (${table.resolvedAt} IS NULL) = (${table.resolvedById} IS NULL)`,
+    ),
+    // F16: the moderator lists the open disputes, oldest first.
+    index("dispute_status_createdAt_idx").on(table.status, table.createdAt),
+  ],
+);
+
+// F17, F18: each party may review the other once after an agreement is completed.
+export const review = pgTable(
+  "review",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    agreementId: uuid()
+      .notNull()
+      .references(() => agreement.id),
+    reviewerId: uuid()
+      .notNull()
+      .references(() => userInNeonAuth.id),
+    revieweeId: uuid()
+      .notNull()
+      .references(() => userInNeonAuth.id),
+    score: smallint().notNull(),
+    givenAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique("review_agreementId_reviewerId_key").on(table.agreementId, table.reviewerId),
+    check("review_score_between_1_and_5", sql`${table.score} BETWEEN 1 AND 5`),
+    check("review_parties_differ", sql`${table.reviewerId} <> ${table.revieweeId}`),
+    index("review_revieweeId_idx").on(table.revieweeId),
   ],
 );
 
@@ -286,5 +345,45 @@ export const pointTransaction = pgTable(
     uniqueIndex("pointTransaction_accountId_initial_key")
       .on(table.accountId)
       .where(sql`${table.type} = 'initial'`),
+  ],
+);
+
+// F20, F21, F22: a student reports a post that breaks the guidelines, and a moderator
+// handles it: "resolved" when the post is removed, "dismissed" when it stays. The rules
+// live in domain/report.ts.
+export const reportStatus = pgEnum("reportStatus", ["open", "resolved", "dismissed"]);
+
+export const report = pgTable(
+  "report",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    postId: uuid()
+      .notNull()
+      .references(() => post.id),
+    reporterId: uuid()
+      .notNull()
+      .references(() => userInNeonAuth.id),
+    reason: text().notNull(),
+    status: reportStatus().notNull().default("open"),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    // The moderator who handled the report, and when. Set together when it stops being open.
+    resolvedById: uuid().references(() => userInNeonAuth.id),
+    resolvedAt: timestamp({ withTimezone: true }),
+  },
+  (table) => [
+    check("report_reason_not_blank", sql`btrim(${table.reason}) <> ''`),
+    // F21, F22: a report is open exactly when it has no resolvedAt, and resolvedAt and
+    // resolvedById are always set together, so a handled report always says who
+    // handled it.
+    check(
+      "report_handled_when_not_open",
+      sql`(${table.status} = 'open') = (${table.resolvedAt} IS NULL) AND (${table.resolvedAt} IS NULL) = (${table.resolvedById} IS NULL)`,
+    ),
+    // F20: at most one open report per student per post.
+    uniqueIndex("report_postId_reporterId_open_key")
+      .on(table.postId, table.reporterId)
+      .where(sql`${table.status} = 'open'`),
+    // F21: the moderator lists the open reports, oldest first.
+    index("report_status_createdAt_idx").on(table.status, table.createdAt),
   ],
 );

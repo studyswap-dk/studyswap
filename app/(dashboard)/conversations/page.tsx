@@ -3,23 +3,25 @@ import Link from "next/link";
 import { connection } from "next/server";
 
 import { ConversationItem } from "@/components/conversation/conversation-item";
-import { ConversationUpdates } from "@/components/conversation/conversation-updates";
+import { LiveUpdates } from "@/components/live-updates/live-updates";
 import { PageHeader } from "@/components/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyTitle } from "@/components/ui/empty";
 import { ItemGroup } from "@/components/ui/item";
 import { getMyConversations } from "@/lib/conversations";
+import { requireStudent } from "@/lib/current-user";
 
 // F10: every conversation the signed-in student is part of, across posts, newest message
 // first. Each one opens on its post, where it belongs, also when the post is closed.
 export default async function ConversationsPage() {
   await connection();
-  const conversations = await getMyConversations();
+  const user = await requireStudent();
+  const conversations = await getMyConversations(user.id);
   const now = new Date();
 
   return (
     <div className="flex flex-col gap-8">
-      <ConversationUpdates />
+      <LiveUpdates />
       <PageHeader
         eyebrow="Conversations"
         title="Conversations"
@@ -48,6 +50,7 @@ export default async function ConversationsPage() {
               about={item.postTitle}
               lastMessage={item.lastMessage}
               closed={item.postClosed}
+              agreement={item.hasRunningAgreement}
               now={now}
             />
           ))}

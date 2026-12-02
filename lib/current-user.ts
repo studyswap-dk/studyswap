@@ -1,10 +1,11 @@
 import { eq } from "drizzle-orm";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 
 import { db } from "@/db";
-import { normalizeStudentEmail } from "@/domain/student-email";
 import { profile } from "@/db/schema";
+import { isModeratorRole } from "@/domain/moderator";
+import { normalizeSignInEmail } from "@/lib/auth/allowed-email";
 import { getNeonAuth } from "@/lib/auth/server";
 
 export type CurrentUser = {
@@ -12,6 +13,8 @@ export type CurrentUser = {
   name: string;
   email: string;
   image: string | null;
+  // F16, F21, F22: from the role in the session, see domain/moderator.ts.
+  isModerator: boolean;
 };
 
 export type CurrentUserProfile = CurrentUser & {
@@ -22,7 +25,7 @@ export type CurrentUserLookup =
   | { user: CurrentUser; issue: null }
   | {
       user: null;
-      issue: "authentication-unavailable" | "unauthenticated" | "not-au-student-email";
+      issue: "authentication-unavailable" | "unauthenticated" | "email-not-allowed";
     };
 
 // The access check of the data access layer, see "Creating a Data Access Layer" in
@@ -55,6 +58,15 @@ export const getCurrentUser = cache(async (): Promise<CurrentUserProfile> => {
   return { ...user, programme: userProfile?.programme ?? null };
 });
 
+// F21, F22: the access check for the moderation pages. A student who is not a moderator
+// gets "not found", so the page does not tell that it exists. Server Actions check
+// user.isModerator from requireStudent() instead and answer with a code.
+export const requireModerator = cache(async (): Promise<CurrentUser> => {
+  const user = await requireStudent();
+  if (!user.isModerator) notFound();
+  return user;
+});
+
 // Reports problems instead of throwing or redirecting, for the login page, which must
 // still show the form when the session cannot be checked. Everywhere else, use
 // requireStudent.
@@ -71,9 +83,9 @@ export async function lookupCurrentUser(): Promise<CurrentUserLookup> {
       return { user: null, issue: "unauthenticated" };
     }
 
-    const email = normalizeStudentEmail(sessionUser.email);
+    const email = normalizeSignInEmail(sessionUser.email);
     if (!email) {
-      return { user: null, issue: "not-au-student-email" };
+      return { user: null, issue: "email-not-allowed" };
     }
 
     return {
@@ -82,6 +94,9 @@ export async function lookupCurrentUser(): Promise<CurrentUserLookup> {
         name: sessionUser.name || email,
         email,
         image: sessionUser.image ?? null,
+        // The SDK's type only knows Better Auth's own roles, user and admin, so the
+        // role is read as unknown and checked by isModeratorRole.
+        isModerator: isModeratorRole((sessionUser as { role?: unknown }).role),
       },
       issue: null,
     };

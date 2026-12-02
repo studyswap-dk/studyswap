@@ -3,8 +3,16 @@
 import { useActionState } from "react";
 
 import { saveProfile, type SaveProfileState } from "@/app/actions/profile";
+import { useTexts } from "@/components/texts/texts-provider";
 import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  fieldIds,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Combobox,
@@ -16,12 +24,7 @@ import {
   ComboboxLabel,
   ComboboxList,
 } from "@/components/ui/combobox";
-import {
-  NAME_MAX_LENGTH,
-  NAME_MIN_LENGTH,
-  type NameError,
-  type ProgrammeError,
-} from "@/domain/profile";
+import { NAME_MAX_LENGTH, NAME_MIN_LENGTH } from "@/domain/profile";
 import {
   findProgramme,
   matchesProgrammeSearch,
@@ -31,17 +34,7 @@ import {
   programmeLabel,
   PROGRAMMES,
 } from "@/domain/programmes";
-
-// The texts for the error codes from domain/profile.ts. They live here, with the other
-// texts in the user interface, so they can be translated in one place later.
-const NAME_ERRORS: Record<NameError, string> = {
-  required: "Enter your name.",
-  tooShort: `Use at least ${NAME_MIN_LENGTH} characters.`,
-  tooLong: `Use at most ${NAME_MAX_LENGTH} characters.`,
-};
-const PROGRAMME_ERRORS: Record<ProgrammeError, string> = {
-  notOnList: "Choose your programme from the list.",
-};
+import { fill } from "@/lib/texts/fill";
 
 // The programmes in three groups, so the list reads like AU's own. They are built from
 // the same list that the server validates against.
@@ -71,12 +64,23 @@ export function ProfileForm({
   submitLabel: string;
 }) {
   const action = saveProfile.bind(null, afterSave);
+  const texts = useTexts().profile;
   const [state, formAction, isPending] = useActionState(action, {
     errors: {},
-    message: null,
+    notice: null,
     saved: false,
     name,
   } satisfies SaveProfileState);
+
+  // Each field shows either its error or its description.
+  const nameIds = fieldIds("profile-name", {
+    error: Boolean(state.errors.name),
+    description: !state.errors.name,
+  });
+  const programmeIds = fieldIds("profile-programme", {
+    error: Boolean(state.errors.programme),
+    description: !state.errors.programme,
+  });
 
   return (
     <form action={formAction} className="flex flex-col gap-6">
@@ -93,12 +97,15 @@ export function ProfileForm({
             minLength={NAME_MIN_LENGTH}
             maxLength={NAME_MAX_LENGTH}
             aria-invalid={state.errors.name ? true : undefined}
+            aria-describedby={nameIds.describedBy}
             required
           />
           {state.errors.name ? (
-            <FieldError>{NAME_ERRORS[state.errors.name]}</FieldError>
+            <FieldError id={nameIds.errorId}>
+              {fill(texts.name[state.errors.name], { min: NAME_MIN_LENGTH, max: NAME_MAX_LENGTH })}
+            </FieldError>
           ) : (
-            <FieldDescription>
+            <FieldDescription id={nameIds.descriptionId}>
               Other students see your name and programme on your posts.
             </FieldDescription>
           )}
@@ -120,6 +127,7 @@ export function ProfileForm({
               id="profile-programme"
               placeholder="Type to search, e.g. Datalogi"
               aria-invalid={state.errors.programme ? true : undefined}
+              aria-describedby={programmeIds.describedBy}
               className="w-full"
             />
             <ComboboxContent>
@@ -140,20 +148,22 @@ export function ProfileForm({
             </ComboboxContent>
           </Combobox>
           {state.errors.programme ? (
-            <FieldError>{PROGRAMME_ERRORS[state.errors.programme]}</FieldError>
+            <FieldError id={programmeIds.errorId}>
+              {texts.programme[state.errors.programme]}
+            </FieldError>
           ) : (
-            <FieldDescription>
+            <FieldDescription id={programmeIds.descriptionId}>
               Your programme at Aarhus University. Choose {otherLabel} if it is not on the list.
             </FieldDescription>
           )}
         </Field>
       </FieldGroup>
 
-      {state.message ? (
+      {state.notice ? (
         <output
           className={state.saved ? "text-sm text-muted-foreground" : "text-sm text-destructive"}
         >
-          {state.message}
+          {texts[state.notice]}
         </output>
       ) : null}
 

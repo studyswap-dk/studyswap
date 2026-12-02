@@ -50,24 +50,24 @@ export function summarize(transactions: PointTransaction[], userId: string) {
   };
 }
 
+// NF1: why a reservation is refused. The user interface turns the code into a text.
+export type ReservationRefusal = "invalidAmount" | "insufficientPoints";
+
 // F9: points can only be reserved from what is available, that is balance minus reserved.
 export function decideReservation(
   available: number,
   points: number,
-): { ok: true } | { ok: false; reason: string } {
-  if (!Number.isInteger(points) || points <= 0) {
-    return { ok: false, reason: "An agreement must cost a whole number of points above 0" };
-  }
-  if (available < points) {
-    return { ok: false, reason: "Receiver has insufficient available points" };
-  }
+): { ok: true } | { ok: false; code: ReservationRefusal } {
+  // An agreement must cost a whole number of points above 0.
+  if (!Number.isInteger(points) || points <= 0) return { ok: false, code: "invalidAmount" };
+  if (available < points) return { ok: false, code: "insufficientPoints" };
   return { ok: true };
 }
 
 // How much a user's stored balance and reserved points change.
 export type AccountChange = { userId: string; balance: number; reserved: number };
 
-// F11-F14, F16, NF2: the changes to the stored accounts when an agreement moves to
+// F11 to F14, F16, F22, NF2: the changes to the stored accounts when an agreement moves to
 // newStatus with the given transactions. The balance follows the transactions, and
 // the receiver's reservation is lifted when the agreement stops holding it.
 // Users whose account does not change are left out.

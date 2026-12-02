@@ -3,23 +3,30 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
+import { cardTitleId } from "@/components/confirm/card-title-id";
 import { ConversationList } from "@/components/conversation/conversation-list";
-import { ConversationUpdates } from "@/components/conversation/conversation-updates";
+import { LiveUpdates } from "@/components/live-updates/live-updates";
 import { AuthorLine } from "@/components/posts/author-line";
+import { ClosePostButton } from "@/components/posts/close-post-button";
 import { PostDescription } from "@/components/posts/post-description";
 import { PostTypeBadge } from "@/components/posts/post-type-badge";
 import { SendProposalButton } from "@/components/proposals/send-proposal-button";
+import { ReportPostButton } from "@/components/reports/report-post-button";
+import { ReviewRating } from "@/components/reviews/review-rating";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getConversationsOnMyPost } from "@/lib/conversations";
 import { canSeeConversationsOnPost } from "@/domain/conversation";
 import { decideSend } from "@/domain/proposal";
+import { decideReport } from "@/domain/report";
 import { requireStudent } from "@/lib/current-user";
 import { formatDate } from "@/lib/dates";
 import { isUuid } from "@/lib/ids";
 import { getPost } from "@/lib/posts";
 import { hasPendingProposal } from "@/lib/proposals";
+import { hasOpenReport } from "@/lib/reports";
+import { getReviewSummaries } from "@/lib/reviews";
 import { cn } from "@/lib/utils";
 
 // F10: a post and its conversations. The author sees the conversations on the post in a
@@ -33,13 +40,29 @@ export default async function PostLayout({ children, params }: LayoutProps<"/pos
   const [user, found] = await Promise.all([requireStudent(), getPost(postId)]);
   if (!found) notFound();
   const conversations = canSeeConversationsOnPost(found, user.id)
-    ? await getConversationsOnMyPost(postId)
+    ? await getConversationsOnMyPost(user.id, postId)
     : null;
 
   // F8: the same rule the Server Action uses. Asked without earlier proposals, it says
   // whether this student may send one at all: not on their own post, only on an open one.
   const canPropose = decideSend(found, user.id, []).ok;
-  const alreadySent = canPropose ? await hasPendingProposal(postId, user.id) : false;
+  // F20: the same rule the Server Action uses. Asked without an open report, it says
+  // whether this student may report the post at all: not their own, only a shown one.
+  const canReport = decideReport(found, user.id, false).ok;
+  const [alreadySent, alreadyReported] = await Promise.all([
+    canPropose ? hasPendingProposal(postId, user.id) : false,
+    canReport ? hasOpenReport(postId, user.id) : false,
+  ]);
+
+  // F18: anyone but the author sees the author's rating before they write or send a
+  // proposal, so they know whom they would make an agreement with.
+  const isAuthor = found.authorId === user.id;
+  const authorRating = isAuthor
+    ? null
+    : ((await getReviewSummaries([found.authorId])).get(found.authorId) ?? {
+        average: 0,
+        count: 0,
+      });
 
   // The page is exactly as high as the screen below the navigation (4rem) and the main
   // area's padding (2rem or 2.5rem at the top and bottom), so the conversation fills
@@ -48,8 +71,8 @@ export default async function PostLayout({ children, params }: LayoutProps<"/pos
   return (
     <div className="flex h-[calc(100dvh-8rem)] min-h-[34rem] flex-col gap-4 sm:h-[calc(100dvh-9rem)]">
       {/* For the author here and not in the conversation, so the list is kept up to date
-          too. For anyone else the page below decides, see ConversationUpdates. */}
-      {conversations ? <ConversationUpdates /> : null}
+          too. For anyone else the page below decides, see LiveUpdates. */}
+      {conversations ? <LiveUpdates /> : null}
       <Link
         href="/posts"
         className={cn(
@@ -77,13 +100,28 @@ export default async function PostLayout({ children, params }: LayoutProps<"/pos
               {formatDate(found.createdAt)}
             </time>
           </div>
-          <CardTitle className="text-xl leading-snug">{found.title}</CardTitle>
+          {/* Takes focus after the author closes the post, see useAnswerFocus. */}
+          <CardTitle id={cardTitleId(postId)} tabIndex={-1} className="text-xl leading-snug">
+            {found.title}
+          </CardTitle>
           <PostDescription text={found.description} />
         </CardHeader>
         <CardContent className="px-4 sm:px-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <AuthorLine name={found.authorName} programme={found.authorProgramme} />
-            {canPropose ? <SendProposalButton postId={postId} alreadySent={alreadySent} /> : null}
+            <div className="flex min-w-0 flex-col gap-2">
+              <AuthorLine name={found.authorName} programme={found.authorProgramme} />
+              {authorRating ? <ReviewRating summary={authorRating} /> : null}
+            </div>
+            <div className="flex flex-wrap items-start gap-2">
+              {canReport ? (
+                <ReportPostButton postId={postId} alreadyReported={alreadyReported} />
+              ) : null}
+              {canPropose ? <SendProposalButton postId={postId} alreadySent={alreadySent} /> : null}
+            </div>
+            {/* F7: only the author can close the post. Straight in the row, because the
+                confirmation takes a line of its own below it. The button hides itself
+                once the post is closed. */}
+            {isAuthor ? <ClosePostButton postId={postId} status={found.status} /> : null}
           </div>
         </CardContent>
       </Card>

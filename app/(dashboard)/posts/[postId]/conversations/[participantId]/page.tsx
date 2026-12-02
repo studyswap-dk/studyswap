@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
-import { ConversationUpdates } from "@/components/conversation/conversation-updates";
+import { LiveUpdates } from "@/components/live-updates/live-updates";
 import { ConversationView } from "@/components/conversation/conversation-view";
 import { buttonVariants } from "@/components/ui/button";
 import { getMyConversation } from "@/lib/conversations";
@@ -32,8 +32,8 @@ export default async function ConversationPage({
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
-      {/* The layout keeps the author's page up to date, see ConversationUpdates. */}
-      {!isAuthor && conversation.messages.length > 0 ? <ConversationUpdates /> : null}
+      {/* The layout keeps the author's page up to date, see LiveUpdates. */}
+      {!isAuthor && conversation.started ? <LiveUpdates /> : null}
       {isAuthor ? (
         <Link
           href={`/posts/${postId}`}

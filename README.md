@@ -61,6 +61,9 @@ Kør derefter `gh auth login`, vælg GitHub.com, og log ind via browseren.
 | `pnpm run format:check` | Kontrollerer formatering uden at ændre filer; køres også i CI                           |
 | `pnpm run typecheck`    | Tjekker TypeScript-typerne                                                              |
 | `pnpm run test`         | Kører testene. `test:watch` kører dem igen, hver gang du gemmer                         |
+| `pnpm run test:integration` | Kører integrationstestene mod PostgreSQL i Docker, se [Integrationstests](docs/integration-tests.md) |
+| `pnpm run test:coverage` | Kører testene med dækning; fejler, hvis `domain/` eller `app/actions/` kommer under 95 %. Køres i CI, se [Testmål](docs/test-metrics.md) |
+| `pnpm run test:mutation` | Mutationstest af `domain/` med Stryker. Tager et par minutter og køres i hånden, se [Testmål](docs/test-metrics.md) |
 | `pnpm run db:generate`  | Laver en migration ud fra `db/schema.ts`                                                |
 | `pnpm run db:migrate`   | Kører migrationerne mod din database                                                    |
 | `pnpm run db:studio`    | Viser databasen i browseren                                                             |
@@ -79,6 +82,7 @@ Hver udvikler har sin egen database-branch i Neon, så ingen roder i hinandens d
 2. Connect på din branch, database `studyswap`. Læg forbindelsesstrengen med pooling i `DATABASE_URL` og uden pooling i `DATABASE_URL_UNPOOLED` i en fil `.env.local` i roden af projektet
 3. Kør `pnpm run db:migrate`
 4. Til login, i samme fil: `NEON_AUTH_BASE_URL` fra din egen branch i Neon, og en `NEON_AUTH_COOKIE_SECRET`, som du selv laver med `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`. Din secret bruges kun lokalt og deles ikke. Previews og produktion har deres egne værdier i Vercel, som du ikke skal kopiere eller røre. Uden de to variabler virker login ikke, og siderne under `/posts` fejler. Se [Login og autentificering](docs/login-and-authentication.md)
+5. Mail: lad `RESEND_API_KEY` og `APP_URL` være tomme. Så sender appen ingen mail lokalt, men skriver én linje i loggen om det. Mailen testes på `dev.studyswap.dk`, se [Mail](docs/mail.md)
 
 `.env.local` kommer aldrig med i git. Giv nye migrationer et navn: `pnpm run db:generate --name create_post`.
 
@@ -94,7 +98,7 @@ git checkout -b feature/kort-beskrivelse
 git push -u origin feature/kort-beskrivelse
 ```
 
-Åbn derefter en pull request mod `dev` på GitHub. Vercel skriver et link til et preview i pull requesten, og den kan først merges, når CI er grøn: lint, formatering, skills, typecheck, test og build.
+Åbn derefter en pull request mod `dev` på GitHub. Vercel skriver et link til et preview i pull requesten, og den kan først merges, når CI er grøn: lint, formatering, skills, typecheck, test, integrationstest og build.
 
 Efter merge: `git checkout dev`, `git pull --prune` og `git branch -D feature/kort-beskrivelse`. Har pullen ændret `package.json` eller `pnpm-lock.yaml`, så kør `pnpm install`.
 
@@ -147,6 +151,10 @@ Første gang, efter `pnpm install` og `gh auth login`:
 
 - [Login og autentificering](docs/login-and-authentication.md)
 - [Samtaler](docs/chat.md)
+- [Opdatering uden genindlæsning](docs/live-updates.md)
+- [Mail](docs/mail.md)
+- [Integrationstests](docs/integration-tests.md)
+- [Testmål: dækning og mutationstest](docs/test-metrics.md)
 - [Next.js](https://nextjs.org/docs)
 - [Vercel](https://vercel.com/docs)
 - [Neon](https://neon.com/docs)

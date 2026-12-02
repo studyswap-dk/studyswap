@@ -15,11 +15,21 @@ export type NewPost = {
   description: string;
 };
 
+export const MAX_TAGS_PER_POST = 5;
+export const MAX_TAG_NAME_LENGTH = 32;
+export type PostTagError = "invalid" | "tooLong" | "tooMany";
+
+export type PostTagsValidation = { ok: true; tags: string[] } | { ok: false; code: PostTagError };
+
 export type PostField = keyof NewPost;
+
+// NF1: why a field of a post is refused. The user interface turns the code into a text,
+// with the limits from the constants above.
+export type PostFieldError = "required" | "tooShort" | "tooLong";
 
 export type PostValidation =
   | { ok: true; post: NewPost }
-  | { ok: false; field: PostField; message: string };
+  | { ok: false; field: PostField; code: PostFieldError };
 
 // Leading and trailing whitespace is removed before the length is counted,
 // and the trimmed text is what is saved.
@@ -27,33 +37,25 @@ function trimmed(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
-// Each function returns an error message, or null when the value is valid.
+// Each function returns a code, or null when the value is valid.
 
-export function validateType(value: unknown): string | null {
-  return POST_TYPES.includes(value as PostType)
-    ? null
-    : "Choose whether you are seeking or offering help.";
+export function validateType(value: unknown): PostFieldError | null {
+  return POST_TYPES.includes(value as PostType) ? null : "required";
 }
 
-export function validateTitle(value: unknown): string | null {
+export function validateTitle(value: unknown): PostFieldError | null {
   const title = trimmed(value);
-  if (title.length === 0) return "Add a title for your post.";
-  if (title.length < TITLE_MIN_LENGTH) return `Use at least ${TITLE_MIN_LENGTH} characters.`;
-  if (title.length > TITLE_MAX_LENGTH) {
-    return `Keep the title to at most ${TITLE_MAX_LENGTH} characters.`;
-  }
+  if (title.length === 0) return "required";
+  if (title.length < TITLE_MIN_LENGTH) return "tooShort";
+  if (title.length > TITLE_MAX_LENGTH) return "tooLong";
   return null;
 }
 
-export function validateDescription(value: unknown): string | null {
+export function validateDescription(value: unknown): PostFieldError | null {
   const description = trimmed(value);
-  if (description.length === 0) return "Add a description for your post.";
-  if (description.length < DESCRIPTION_MIN_LENGTH) {
-    return `Use at least ${DESCRIPTION_MIN_LENGTH} characters so students know what you need.`;
-  }
-  if (description.length > DESCRIPTION_MAX_LENGTH) {
-    return `Keep the description to at most ${DESCRIPTION_MAX_LENGTH.toLocaleString("en-US")} characters.`;
-  }
+  if (description.length === 0) return "required";
+  if (description.length < DESCRIPTION_MIN_LENGTH) return "tooShort";
+  if (description.length > DESCRIPTION_MAX_LENGTH) return "tooLong";
   return null;
 }
 
@@ -63,14 +65,14 @@ export function validatePost(value: unknown): PostValidation {
   const input: Partial<Record<PostField, unknown>> =
     typeof value === "object" && value !== null ? value : {};
 
-  const checks: [PostField, string | null][] = [
+  const checks: [PostField, PostFieldError | null][] = [
     ["type", validateType(input.type)],
     ["title", validateTitle(input.title)],
     ["description", validateDescription(input.description)],
   ];
 
-  for (const [field, message] of checks) {
-    if (message !== null) return { ok: false, field, message };
+  for (const [field, code] of checks) {
+    if (code !== null) return { ok: false, field, code };
   }
 
   return {
@@ -81,6 +83,31 @@ export function validatePost(value: unknown): PostValidation {
       description: trimmed(input.description),
     },
   };
+}
+
+// F5, F6: tags are optional, but a submitted tag list is normalized and bounded
+// before it is written to the shared tag table.
+export function validatePostTags(value: unknown): PostTagsValidation {
+  if (value === undefined || value === null || value === "") {
+    return { ok: true, tags: [] };
+  }
+  if (typeof value !== "string") return { ok: false, code: "invalid" };
+
+  const tags = value
+    .split(",")
+    .map((name) => name.trim().replace(/\s+/g, " ").toLowerCase())
+    .filter(Boolean);
+
+  if (tags.some((name) => name.length > MAX_TAG_NAME_LENGTH)) {
+    return { ok: false, code: "tooLong" };
+  }
+
+  const uniqueTags = [...new Set(tags)];
+  if (uniqueTags.length > MAX_TAGS_PER_POST) {
+    return { ok: false, code: "tooMany" };
+  }
+
+  return { ok: true, tags: uniqueTags };
 }
 
 // The values of postStatus in db/schema.ts, written out because domain/ does not import
@@ -99,10 +126,35 @@ export function isPostShown(status: PostStatus): boolean {
 }
 
 // F8, F10: only open posts are listed in /posts, because only they can get new
-// proposals and new conversations. A closed post is still shown on its own page and
-// in the conversations about it, see isPostShown.
+// proposals and new conversations. A closed post is still shown on its own page, in the
+// conversations about it and to its author under My posts (F6.3), see isPostShown.
 export const LISTED_POST_STATUSES = ["open"] as const satisfies readonly PostStatus[];
 
 export function isPostListed(status: PostStatus): boolean {
   return (LISTED_POST_STATUSES as readonly PostStatus[]).includes(status);
+}
+
+// F7: the post as closing it needs to know it.
+export type ClosablePost = {
+  authorId: string;
+  status: PostStatus;
+};
+
+// NF1: why closing a post is refused. The user interface turns the code into a text.
+export type ClosePostRefusal = "postNotFound" | "notAuthor" | "alreadyClosed";
+
+// F7: may this student close the post? Only the author, and only an open post. A post a
+// moderator has removed is not shown, so it answers as if it did not exist, also to its
+// author. Closing does not touch the agreements or conversations on the post, see
+// closePost in lib/posts.ts. A closed post cannot be opened again: the rule in
+// kravspecifikation.tex that the author may reopen a post when its agreement falls away
+// is not built.
+export function decideClosePost(
+  post: ClosablePost,
+  userId: string,
+): { ok: true } | { ok: false; code: ClosePostRefusal } {
+  if (!isPostShown(post.status)) return { ok: false, code: "postNotFound" };
+  if (post.authorId !== userId) return { ok: false, code: "notAuthor" };
+  if (post.status !== "open") return { ok: false, code: "alreadyClosed" };
+  return { ok: true };
 }

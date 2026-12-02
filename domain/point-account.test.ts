@@ -123,12 +123,12 @@ describe("summarize", () => {
       transaction("anna", 1, "release"),
       transaction("anna", 1, "release"),
       transaction("anna", -1, "release"),
-      transaction("bo", 5, "initial"),
-      transaction("bo", -1, "release"),
+      transaction("emil", 5, "initial"),
+      transaction("emil", -1, "release"),
     ];
 
     expect(summarize(transactions, "anna")).toEqual({ balance: 6, earned: 2, spent: 1 });
-    expect(summarize(transactions, "bo")).toEqual({ balance: 4, earned: 0, spent: 1 });
+    expect(summarize(transactions, "emil")).toEqual({ balance: 4, earned: 0, spent: 1 });
   });
 
   it("F2: the starting balance does not count as earned", () => {
@@ -160,8 +160,8 @@ describe("decideReservation", () => {
   });
 
   it("F9: boundary: one point too few is refused", () => {
-    expect(decideReservation(0, 1).ok).toBe(false);
-    expect(decideReservation(2, 3).ok).toBe(false);
+    expect(decideReservation(0, 1)).toEqual({ ok: false, code: "insufficientPoints" });
+    expect(decideReservation(2, 3)).toEqual({ ok: false, code: "insufficientPoints" });
   });
 
   it("F9: more available points than needed is enough", () => {
@@ -169,17 +169,17 @@ describe("decideReservation", () => {
   });
 
   it("F9: a negative available amount is refused", () => {
-    expect(decideReservation(-1, 1).ok).toBe(false);
+    expect(decideReservation(-1, 1)).toEqual({ ok: false, code: "insufficientPoints" });
   });
 
   it.each([0, -1, 1.5, Number.NaN])("F9: %s points cannot be reserved", (points) => {
-    expect(decideReservation(5, points).ok).toBe(false);
+    expect(decideReservation(5, points)).toEqual({ ok: false, code: "invalidAmount" });
   });
 });
 
 function changesAfter(a: Agreement, action: Action, actorId: string, at: Date) {
   const decision = decide(a, action, actorId, at);
-  if (!decision.ok) throw new Error(decision.reason);
+  if (!decision.ok) throw new Error(decision.code);
   return accountChanges(a, decision.newStatus, decision.transactions);
 }
 
@@ -273,5 +273,23 @@ describe("checkAccount", () => {
     expect(checkAccount({ balance: 5, reserved: 2 }, transactions, agreements, "receiver").ok).toBe(
       false,
     );
+  });
+});
+
+describe("accountChanges: removePost", () => {
+  it("F22: a cancelled agreement on a removed post frees the receiver's reserved points", () => {
+    const running: Agreement = {
+      id: "a1",
+      helperId: "helper",
+      receiverId: "receiver",
+      status: "disputed",
+      points: 1,
+      expiresAt: new Date("2026-10-01T12:00:00Z"),
+      helperConfirmedAt: new Date("2026-09-25T10:00:00Z"),
+      receiverConfirmedAt: null,
+    };
+    expect(accountChanges(running, "cancelled", [])).toEqual([
+      { userId: "receiver", balance: 0, reserved: -1 },
+    ]);
   });
 });

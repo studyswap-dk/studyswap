@@ -1,7 +1,16 @@
 import { and, type AnyColumn, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
 
 import { db } from "@/db";
-import { conversation, message, post, profile, userInNeonAuth } from "@/db/schema";
+import {
+  agreement,
+  conversation,
+  message,
+  post,
+  profile,
+  proposal,
+  userInNeonAuth,
+} from "@/db/schema";
+import { RUNNING_AGREEMENT_STATUSES } from "@/domain/agreement";
 import {
   canOpenConversation,
   canSeeConversationsOnPost,
@@ -32,6 +41,10 @@ export type MyConversation = {
   // The other party, seen from the signed-in student.
   other: ConversationPerson;
   messages: ConversationMessage[];
+  // F8, F10: whether the conversation exists. It starts with the participant's first
+  // message or proposal, so it can exist without any messages, and then the author can
+  // write first.
+  started: boolean;
   // Whether the signed-in student may write, as decideWriteMessage decides.
   canWrite: boolean;
 };
@@ -46,6 +59,8 @@ export type ConversationLastMessage = {
 export type ConversationOnMyPost = {
   participant: ConversationPerson;
   lastMessage: ConversationLastMessage | null;
+  // F9: whether the two have an agreement on the post that is still running.
+  hasRunningAgreement: boolean;
 };
 
 export type ConversationSummary = {
@@ -57,6 +72,8 @@ export type ConversationSummary = {
   // The other party, seen from the signed-in student.
   other: ConversationPerson;
   lastMessage: ConversationLastMessage | null;
+  // F9: whether the two have an agreement on the post that is still running.
+  hasRunningAgreement: boolean;
 };
 
 // The newest messages of a conversation that are shown. Older ones are not loaded.
@@ -75,6 +92,20 @@ const PREVIEW_LENGTH = 160;
 function lastMessageColumn<T>(column: AnyColumn) {
   return sql<T | null>`(select ${column} from ${message} where ${message.conversationId} = ${conversation.id} order by ${message.createdAt} desc, ${message.id} desc limit 1)`;
 }
+
+// F9, F10: whether the author and the participant of the conversation in the outer
+// query have an agreement on its post that is still running, as isAgreementRunning in
+// domain/agreement.ts says. The participant is always the one who sent the proposal, so
+// this is the same seen from either of them. Asked as "does one exist", not "what is the
+// newest": on a post offering help the two can have two agreements at once, and a newer
+// one that ended must not hide an older one that still runs.
+const hasRunningAgreementColumn = sql<boolean>`exists (
+  select 1 from ${agreement}
+  inner join ${proposal} on ${proposal.id} = ${agreement.proposalId}
+  where ${proposal.postId} = ${conversation.postId}
+    and ${proposal.proposerId} = ${conversation.participantId}
+    and ${inArray(agreement.status, [...RUNNING_AGREEMENT_STATUSES])}
+)`;
 
 const lastMessageColumns = {
   lastBody: lastMessageColumn<string>(message.body),
@@ -167,24 +198,27 @@ export async function getMyConversation(
     participant,
     other: user.id === author.id ? participant : author,
     messages,
+    started: conversationId !== null,
     canWrite: decideWriteMessage(found, participantId, conversationId !== null, user.id).ok,
   };
 }
 
-// F10: the conversations on the signed-in student's own post, newest message first.
-// Returns null when the post is not theirs.
+// F10: the conversations on the student's own post, newest message first. Returns null
+// when the post is not theirs. The caller passes a userId from requireStudent() in this
+// request.
 export async function getConversationsOnMyPost(
+  userId: string,
   postId: string,
 ): Promise<ConversationOnMyPost[] | null> {
-  const user = await requireStudent();
   const found = await findPost(postId);
-  if (!found || !canSeeConversationsOnPost(found, user.id)) return null;
+  if (!found || !canSeeConversationsOnPost(found, userId)) return null;
 
   const rows = await db
     .select({
       participantId: conversation.participantId,
       name: userInNeonAuth.name,
       programme: profile.programme,
+      hasRunningAgreement: hasRunningAgreementColumn,
       ...lastMessageColumns,
     })
     .from(conversation)
@@ -199,21 +233,22 @@ export async function getConversationsOnMyPost(
       name: row.name.trim() || "A student",
       programme: row.programme,
     },
-    lastMessage: toLastMessage(row, user.id),
+    lastMessage: toLastMessage(row, userId),
+    hasRunningAgreement: row.hasRunningAgreement,
   }));
 }
 
-// F10: every conversation the signed-in student is part of, as the author of the post
-// or as the participant, newest message first. This is how a student finds a
+// F10: every conversation the student is part of, as the author of the post or as the
+// participant, newest message first. This is how a student finds a
 // conversation again when the post is closed and no longer shown in /posts.
 // Conversations on removed posts are left out, because canOpenConversation does not let
 // anyone open them. The filter uses SHOWN_POST_STATUSES from domain/post.ts, the same
-// list as isPostShown, and is in SQL so the limit only counts what is shown.
-export async function getMyConversations(): Promise<ConversationSummary[]> {
-  const user = await requireStudent();
+// list as isPostShown, and is in SQL so the limit only counts what is shown. The caller
+// passes a userId from requireStudent() in this request.
+export async function getMyConversations(userId: string): Promise<ConversationSummary[]> {
   // The other party: the participant when the student wrote the post, otherwise the
   // author.
-  const otherId = sql`case when ${post.authorId} = ${user.id} then ${conversation.participantId} else ${post.authorId} end`;
+  const otherId = sql`case when ${post.authorId} = ${userId} then ${conversation.participantId} else ${post.authorId} end`;
 
   const rows = await db
     .select({
@@ -224,6 +259,7 @@ export async function getMyConversations(): Promise<ConversationSummary[]> {
       otherId: userInNeonAuth.id,
       name: userInNeonAuth.name,
       programme: profile.programme,
+      hasRunningAgreement: hasRunningAgreementColumn,
       ...lastMessageColumns,
     })
     .from(conversation)
@@ -233,7 +269,7 @@ export async function getMyConversations(): Promise<ConversationSummary[]> {
     .where(
       and(
         inArray(post.status, [...SHOWN_POST_STATUSES]),
-        or(eq(post.authorId, user.id), eq(conversation.participantId, user.id)),
+        or(eq(post.authorId, userId), eq(conversation.participantId, userId)),
       ),
     )
     .orderBy(sql`${lastMessageColumns.lastAt} desc nulls last`, desc(conversation.createdAt))
@@ -245,7 +281,8 @@ export async function getMyConversations(): Promise<ConversationSummary[]> {
     postClosed: row.postStatus === "closed",
     participantId: row.participantId,
     other: { id: row.otherId, name: row.name.trim() || "A student", programme: row.programme },
-    lastMessage: toLastMessage(row, user.id),
+    lastMessage: toLastMessage(row, userId),
+    hasRunningAgreement: row.hasRunningAgreement,
   }));
 }
 

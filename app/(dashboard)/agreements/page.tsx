@@ -2,6 +2,7 @@ import { Handshake } from "lucide-react";
 import { connection } from "next/server";
 
 import { AgreementCard } from "@/components/agreements/agreement-card";
+import { LiveUpdates } from "@/components/live-updates/live-updates";
 import { PageHeader } from "@/components/page-header";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty, EmptyDescription, EmptyTitle } from "@/components/ui/empty";
@@ -10,7 +11,8 @@ import { getAgreementList, settleOverdueAgreements } from "@/lib/agreements";
 import { requireStudent } from "@/lib/current-user";
 import { ensurePointAccount } from "@/lib/point-account";
 
-// F12, F13: the student's agreements, with the actions decide() allows right now.
+// F11 to F15, F19: the student's agreements, the running ones and the history, with the
+// actions decide() allows right now.
 export default async function AgreementsPage() {
   await connection();
   const user = await requireStudent();
@@ -29,6 +31,9 @@ export default async function AgreementsPage() {
 
   return (
     <div className="flex flex-col gap-8">
+      {/* NF5.1: the other party's actions, and an agreement that expires or is released,
+          show without reloading. */}
+      <LiveUpdates />
       <PageHeader
         eyebrow="Agreements"
         title="Agreements"
