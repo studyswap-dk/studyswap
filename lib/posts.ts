@@ -298,3 +298,16 @@ function sortOrder(sort: PostSort) {
       return [desc(post.createdAt), asc(post.id)];
   }
 }
+
+// F9, NF5.1: whether the student has a post of their own that can get proposals, so /posts
+// follows along only for them. Without one, nothing on /posts can change because of
+// another student's proposal, so the page does not ask the server every few seconds. The
+// caller passes a userId from requireStudent() in this request.
+export async function hasListedPost(userId: string): Promise<boolean> {
+  const [found] = await db
+    .select({ id: post.id })
+    .from(post)
+    .where(and(eq(post.authorId, userId), inArray(post.status, [...LISTED_POST_STATUSES])))
+    .limit(1);
+  return found !== undefined;
+}

@@ -100,8 +100,13 @@ export function PostsList({ posts, search }: PostsListProps) {
                   </time>
                 </div>
                 <CardTitle className="text-xl leading-snug">
+                  {/* No prefetch: the app has no loading.js, so it would fetch no page
+                      data, and LiveUpdates would fetch it again for every card every 5
+                      seconds, so a click is not noticeably slower without it. See
+                      docs/live-updates.md. */}
                   <Link
                     href={`/posts/${post.id}`}
+                    prefetch={false}
                     className="outline-none after:absolute after:inset-0 after:content-['']"
                   >
                     {post.title}
@@ -150,6 +155,7 @@ export function PostsList({ posts, search }: PostsListProps) {
   );
 }
 
+// The page links are not prefetched, for the same reason as the title links.
 function Pagination({ search, page, pages }: { search: PostSearch; page: number; pages: number }) {
   const pageRange = pageWindow(page, pages);
 
@@ -158,6 +164,7 @@ function Pagination({ search, page, pages }: { search: PostSearch; page: number;
       {page > 1 ? (
         <Link
           href={pageHref(page - 1, search)}
+          prefetch={false}
           aria-label="Previous page"
           className={buttonVariants({ variant: "outline", size: "icon" })}
         >
@@ -178,6 +185,7 @@ function Pagination({ search, page, pages }: { search: PostSearch; page: number;
         <Link
           key={value}
           href={pageHref(value, search)}
+          prefetch={false}
           aria-current={value === page ? "page" : undefined}
           className={buttonVariants({
             variant: value === page ? "default" : "outline",
@@ -190,6 +198,7 @@ function Pagination({ search, page, pages }: { search: PostSearch; page: number;
       {page < pages ? (
         <Link
           href={pageHref(page + 1, search)}
+          prefetch={false}
           aria-label="Next page"
           className={buttonVariants({ variant: "outline", size: "icon" })}
         >

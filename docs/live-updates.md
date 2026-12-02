@@ -22,16 +22,19 @@ Once per page, and only where the other student can change what the page shows. 
 | `/posts/[postId]/conversations/[participantId]` | The participant, once the conversation has started | New messages from the author. For the author, the layout does it |
 | `/proposals` | Any student | A proposal arrives, or is accepted, declined or withdrawn (F8, F9) |
 | `/agreements` | Any student | The other party marks the help done, confirms, cancels or disputes (F11 to F15). An agreement that expires or is released automatically also changes, because the rules are evaluated when the data is read |
+| `/posts` | A student with an open post of their own, see `hasListedPost()` | A proposal arrives or is withdrawn, so the number at Proposals and the badge on the post change (F9). New posts from others appear too, because the whole page is drawn again. A student without an open post cannot get a proposal, so the page does not ask the server |
 
 A new page where the other student can change what is shown gets `<LiveUpdates />`, and a row in this table.
 
-The number of proposals waiting for an answer, at Proposals in the navigation, is in the dashboard layout (F9). A refresh renders the layout too, so on these pages the number follows when a proposal arrives. A link to another page does not render the layout again, so on a page without `<LiveUpdates />`, such as `/posts`, the number is from the last page load, action or refresh.
+The number of proposals waiting for an answer, at Proposals in the navigation, is in the dashboard layout (F9). A refresh renders the layout too, so on these pages the number follows when a proposal arrives. A link to another page does not render the layout again, so on a page without `<LiveUpdates />`, such as `/points`, the number is from the last page load, action or refresh.
 
 ## What it costs
 
 Every refresh renders the whole route on the server again, including the navigation, so each open tab makes a few queries to Neon every 5 seconds. That is the price of not having Realtime yet.
 
 A refresh also clears the client cache, so Next.js prefetches every link on the page again. On a page with the navigation that is about eight requests every 5 seconds: one with the page, about 6 KB on `/proposals`, and one of about 1 KB for each link. The small ones hold no page data, because the app has no `loading.js` and Next.js then prefetches only the shared part of a dynamic route, see `prefetch` in the documentation of `<Link>`. They are still a function call each at Vercel. Measured on the preview of PR #80, 1 December 2026.
+
+On `/posts` the title of every card and the page numbers are links, so a refresh would prefetch up to eight posts and the pages again. Those links have `prefetch={false}`, which in the App Router turns off prefetching both when a link comes into view and on hover. Without `loading.js` the prefetch holds no page data anyway, so following a link should not be noticeably slower. The requests per refresh on `/posts` are not measured yet.
 
 `/agreements` calls `settleOverdueAgreements()` before it reads the list, because agreements expire and release their points when the data is read, not in a background job. A refresh calls it too. When nothing is overdue, it is one `SELECT` and writes nothing. When something is, it reads each agreement again under lock in `runAgreementAction()`, so the two parties' tabs can refresh at the same moment without settling it twice, see the test in `lib/agreements.integration.test.ts` where the helper and the receiver settle at once.
 
