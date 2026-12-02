@@ -3,6 +3,7 @@ import { alias } from "drizzle-orm/pg-core";
 
 import { db } from "@/db";
 import { agreement, post, profile, proposal, report, userInNeonAuth } from "@/db/schema";
+import { RUNNING_AGREEMENT_STATUSES } from "@/domain/agreement";
 import {
   decideModeration,
   decideReport,
@@ -216,7 +217,10 @@ export async function moderatePost(
           .from(agreement)
           .innerJoin(proposal, eq(agreement.proposalId, proposal.id))
           .where(
-            and(eq(proposal.postId, postId), inArray(agreement.status, ["accepted", "disputed"])),
+            and(
+              eq(proposal.postId, postId),
+              inArray(agreement.status, [...RUNNING_AGREEMENT_STATUSES]),
+            ),
           )
           .orderBy(asc(agreement.id));
         for (const { id } of running) {

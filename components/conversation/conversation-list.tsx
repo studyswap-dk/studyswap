@@ -51,6 +51,7 @@ export function ConversationList({
                 name={item.participant.name}
                 about={programme ? programmeLabel(programme) : null}
                 lastMessage={item.lastMessage}
+                agreement={item.hasRunningAgreement}
                 active={item.participant.id === openParticipantId}
                 now={now}
               />

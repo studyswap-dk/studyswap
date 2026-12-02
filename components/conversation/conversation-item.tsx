@@ -18,13 +18,16 @@ import { initials } from "@/lib/initials";
 
 // F10: one conversation in a list: the other student, a line about what the
 // conversation is about, and the last message. Every list of conversations uses it, so
-// they look the same.
+// they look the same. F9: a conversation with a running agreement is marked, so the
+// author of a post seeking help can tell the student they have the agreement with from
+// the ones whose proposals were declined.
 export function ConversationItem({
   href,
   name,
   about,
   lastMessage,
   closed = false,
+  agreement = false,
   active = false,
   now,
 }: {
@@ -34,6 +37,8 @@ export function ConversationItem({
   about: string | null;
   lastMessage: ConversationLastMessage | null;
   closed?: boolean;
+  // F9: the two have an agreement on the post that is still running.
+  agreement?: boolean;
   active?: boolean;
   now: Date;
 }) {
@@ -59,12 +64,19 @@ export function ConversationItem({
           </ItemDescription>
         ) : null}
       </ItemContent>
-      {lastMessage || closed ? (
+      {lastMessage || agreement || closed ? (
         <ItemActions className="flex-col items-end gap-1 self-start text-xs text-muted-foreground">
           {lastMessage ? (
             <time dateTime={lastMessage.createdAt.toISOString()}>
               {formatMessageTime(lastMessage.createdAt, now)}
             </time>
+          ) : null}
+          {/* The same colour as the proposals waiting on a post: something that needs the
+              student. It also stands out on the open conversation, whose background is grey. */}
+          {agreement ? (
+            <Badge>
+              Agreement<span className="sr-only"> with this student</span>
+            </Badge>
           ) : null}
           {closed ? <Badge variant="outline">Closed</Badge> : null}
         </ItemActions>

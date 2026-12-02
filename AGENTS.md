@@ -59,6 +59,7 @@ Use exactly the words below in code, file names, URLs, UI text, tests and commen
 | profil, uddannelse | `profile`, `programme` | `profile.programme` stores a key from `domain/programmes.ts`, never the name. Show it with `programmeLabel()` |
 | forespørgsel | `proposal` | |
 | aftale | `agreement` | |
+| igangværende aftale | running agreement, `isAgreementRunning`, `hasRunningAgreement` | An agreement that is `accepted` or `disputed`, see `RUNNING_AGREEMENT_STATUSES` in `domain/agreement.ts` |
 | samtale | `conversation` | One per post per student who writes to its author. It continues through the proposal and the agreement |
 | besked | `message`, `body` | |
 | pointkonto | `pointAccount` | |

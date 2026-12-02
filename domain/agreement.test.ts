@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  isAgreementRunning,
   AGREEMENT_DURATION_DAYS,
   AUTO_RELEASE_AFTER_MS,
   agreementExpiresAt,
@@ -591,5 +592,17 @@ describe("decide: removePost", () => {
         code: "notActive",
       });
     }
+  });
+});
+
+describe("isAgreementRunning", () => {
+  it.each([
+    ["accepted", true],
+    ["disputed", true],
+    ["completed", false],
+    ["cancelled", false],
+    ["expired", false],
+  ] as const)("F9, F10: an agreement that is %s is running: %s", (status, running) => {
+    expect(isAgreementRunning(status)).toBe(running);
   });
 });
