@@ -71,8 +71,10 @@ export function ConversationItem({
               {formatMessageTime(lastMessage.createdAt, now)}
             </time>
           ) : null}
+          {/* The same colour as the proposals waiting on a post: something that needs the
+              student. It also stands out on the open conversation, whose background is grey. */}
           {agreement ? (
-            <Badge variant="secondary">
+            <Badge>
               Agreement<span className="sr-only"> with this student</span>
             </Badge>
           ) : null}

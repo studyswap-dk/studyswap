@@ -24,9 +24,11 @@ function render(props: { agreement?: boolean; closed?: boolean; withMessage?: bo
 
 describe("ConversationItem", () => {
   it("F9: a conversation with a running agreement is marked, also for a screen reader", () => {
-    expect(render({ agreement: true, withMessage: true })).toContain(
-      'Agreement<span class="sr-only"> with this student</span>',
-    );
+    const html = render({ agreement: true, withMessage: true });
+
+    expect(html).toContain('Agreement<span class="sr-only"> with this student</span>');
+    // Blue, like the proposals waiting on a post, so it stands out from "Closed".
+    expect(html).toMatch(/<span[^>]*class="[^"]*bg-primary[^"]*"[^>]*>Agreement/);
   });
 
   it("F9: a conversation without a running agreement is not marked", () => {
