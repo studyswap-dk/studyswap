@@ -32,7 +32,7 @@ A message must contain non-whitespace text and is at most 2,000 characters after
 | `/posts/[postId]/conversations/[participantId]` | The author and that participant | One conversation. On a large screen the author's list stays beside it |
 | `/conversations` | Any student | The conversations the student is part of, as author or participant, newest message first. At most 200; there are no pages yet |
 
-`app/(dashboard)/posts/[postId]/layout.tsx` shows the post and, for the author, the list, so only the conversation changes when the author moves between them. On `/posts`, the author's own posts show how many conversations they have.
+`app/(dashboard)/posts/[postId]/layout.tsx` shows the post and, for the author, the list, so only the conversation changes when the author moves between them. On `/posts`, the author's own posts show how many conversations they have. In both lists of conversations, on the post and on `/conversations`, a conversation is marked "Agreement" while the two have an agreement on the post that is still running, accepted or under dispute (`isAgreementRunning` in `domain/agreement.ts`). So after an accept on a post seeking help, the author can tell the student they have the agreement with from the ones whose proposals were declined, whose conversations go on. The mark goes away when the agreement is completed, cancelled or expires.
 
 `/posts` shows only open posts, except under My posts (`/posts?mine=1`, F6.3), where the student sees their own posts, closed ones too, marked "Closed", with the open ones first. So an author finds a closed post (F7) again there, also one without conversations. `/conversations` is how a student finds a conversation again when its post is closed: it lists the conversations on closed posts too, marked "Closed", and the post page still opens for a closed post. Conversations on removed posts are not listed, because nobody can open them, and a post a moderator has removed is not under My posts either (F22). The list does not show unread messages yet; that needs a record of when each party last read the conversation, which is a schema change of its own.
 
@@ -46,7 +46,7 @@ To link to a conversation from a proposal or an agreement, link to `/posts/[post
 
 | File | Purpose |
 |---|---|
-| `lib/conversations.ts` | Reads a conversation and the list on a post, and saves a message. Every function that reads calls `requireStudent()`. `saveMessage` is called only from `sendMessage`, which does |
+| `lib/conversations.ts` | Reads a conversation, the list on a post and the list on `/conversations`, and saves a message. `getMyConversation` calls `requireStudent()` itself. `getConversationsOnMyPost` and `getMyConversations` take a `userId` that the layout or page got from `requireStudent()` in the same request, so they can be tested against the database. `saveMessage` is called only from `sendMessage`, which calls `requireStudent()` |
 | `app/actions/messages.ts` | `sendMessage(postId, participantId, ...)` |
 | `components/conversation/conversation-view.tsx` | The messages with `Message`, `Bubble` and `MessageScroller` from shadcn/ui, and the form to write |
 | `components/conversation/conversation-list.tsx` | The author's list on a post |

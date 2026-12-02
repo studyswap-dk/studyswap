@@ -19,8 +19,8 @@ export function hoursAfter(start: Date, hours: number): Date {
   return new Date(start.getTime() + hours * HOUR_MS);
 }
 
-// A post saved straight in the table. savePost in lib/posts.ts returns no id, and the
-// rules for a valid post are tested in domain/post.test.ts.
+// A post saved straight in the table, without tags. The rules for a valid post are
+// tested in domain/post.test.ts, and savePost in lib/posts.ts saves one with tags.
 export async function createPost(authorId: string, type: "seeking" | "offering"): Promise<string> {
   const [created] = await db
     .insert(post)

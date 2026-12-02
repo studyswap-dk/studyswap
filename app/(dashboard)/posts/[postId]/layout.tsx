@@ -40,7 +40,7 @@ export default async function PostLayout({ children, params }: LayoutProps<"/pos
   const [user, found] = await Promise.all([requireStudent(), getPost(postId)]);
   if (!found) notFound();
   const conversations = canSeeConversationsOnPost(found, user.id)
-    ? await getConversationsOnMyPost(postId)
+    ? await getConversationsOnMyPost(user.id, postId)
     : null;
 
   // F8: the same rule the Server Action uses. Asked without earlier proposals, it says

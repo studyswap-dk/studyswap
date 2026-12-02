@@ -2,6 +2,19 @@ import type { DisputeOutcome } from "./dispute";
 
 export type AgreementStatus = "accepted" | "completed" | "cancelled" | "expired" | "disputed";
 
+// F9, F10, F22: an agreement that is accepted or under dispute is still running: the
+// help or the decision is not done, so the two students still deal with each other. A
+// completed, cancelled or expired agreement has ended. A list, so lib/ can filter on the
+// same rule in SQL.
+export const RUNNING_AGREEMENT_STATUSES = [
+  "accepted",
+  "disputed",
+] as const satisfies readonly AgreementStatus[];
+
+export function isAgreementRunning(status: AgreementStatus): boolean {
+  return (RUNNING_AGREEMENT_STATUSES as readonly AgreementStatus[]).includes(status);
+}
+
 export type TransactionType = "initial" | "release";
 
 export const SYSTEM_ACTOR = "system";
