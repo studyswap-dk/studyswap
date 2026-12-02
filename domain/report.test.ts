@@ -113,6 +113,20 @@ describe("decideModeration", () => {
     });
   });
 
+  it("F21, F22: a closed post is still shown, so its reports can be handled", () => {
+    const closed = { authorId: author, status: "closed" as const };
+    expect(decideModeration(closed, "remove", true, 1)).toEqual({
+      ok: true,
+      removePost: true,
+      reportStatus: "resolved",
+    });
+    expect(decideModeration(closed, "dismiss", true, 1)).toEqual({
+      ok: true,
+      removePost: false,
+      reportStatus: "dismissed",
+    });
+  });
+
   it("F22: a removed post cannot be removed or dismissed again", () => {
     const removed = { authorId: author, status: "removed" as const };
     expect(decideModeration(removed, "remove", true, 1)).toEqual({

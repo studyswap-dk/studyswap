@@ -16,6 +16,7 @@ describe("normalizeStudentEmail", () => {
     expect(normalizeStudentEmail("au123456@uni.au.dk")).toBeNull();
     expect(normalizeStudentEmail("202412345@au.dk")).toBeNull();
     expect(normalizeStudentEmail("202412abc@post.au.dk")).toBeNull();
+    expect(normalizeStudentEmail("s202412345@post.au.dk")).toBeNull();
   });
 
   it("rejects other domains and malformed values", () => {
@@ -91,5 +92,11 @@ describe("parseExtraAllowedEmails", () => {
         "preview",
       ),
     ).toEqual(["student@example.com"]);
+  });
+
+  it("F1: leaves out two addresses written without a comma between them", () => {
+    expect(parseExtraAllowedEmails("student@example.com student@example.com", "preview")).toEqual(
+      [],
+    );
   });
 });

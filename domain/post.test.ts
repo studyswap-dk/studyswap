@@ -36,7 +36,7 @@ describe("validateType", () => {
   });
 
   it.each(["other", undefined, 1])("F3, F4: %j is not a valid type", (type) => {
-    expect(validateType(type)).not.toBeNull();
+    expect(validateType(type)).toBe("required");
   });
 });
 
@@ -46,7 +46,7 @@ describe("validateTitle", () => {
   });
 
   it("F5: boundary: a title one character below the minimum is rejected", () => {
-    expect(validateTitle("a".repeat(TITLE_MIN_LENGTH - 1))).not.toBeNull();
+    expect(validateTitle("a".repeat(TITLE_MIN_LENGTH - 1))).toBe("tooShort");
   });
 
   it("F5: boundary: a title of exactly the maximum length is valid", () => {
@@ -54,15 +54,15 @@ describe("validateTitle", () => {
   });
 
   it("F5: boundary: a title one character above the maximum is rejected", () => {
-    expect(validateTitle("a".repeat(TITLE_MAX_LENGTH + 1))).not.toBeNull();
+    expect(validateTitle("a".repeat(TITLE_MAX_LENGTH + 1))).toBe("tooLong");
   });
 
   it.each(["", "     ", undefined, 12345])("F5: %j is not a title", (title) => {
-    expect(validateTitle(title)).not.toBeNull();
+    expect(validateTitle(title)).toBe("required");
   });
 
   it("F5: whitespace around the title does not count towards the length", () => {
-    expect(validateTitle("ab   ")).not.toBeNull();
+    expect(validateTitle("ab   ")).toBe("tooShort");
     expect(validateTitle(`  ${"a".repeat(TITLE_MAX_LENGTH)}  `)).toBeNull();
   });
 
@@ -77,7 +77,7 @@ describe("validateDescription", () => {
   });
 
   it("F5: boundary: a description one character below the minimum is rejected", () => {
-    expect(validateDescription("a".repeat(DESCRIPTION_MIN_LENGTH - 1))).not.toBeNull();
+    expect(validateDescription("a".repeat(DESCRIPTION_MIN_LENGTH - 1))).toBe("tooShort");
   });
 
   it("F5: boundary: a description of exactly the maximum length is valid", () => {
@@ -85,15 +85,15 @@ describe("validateDescription", () => {
   });
 
   it("F5: boundary: a description one character above the maximum is rejected", () => {
-    expect(validateDescription("a".repeat(DESCRIPTION_MAX_LENGTH + 1))).not.toBeNull();
+    expect(validateDescription("a".repeat(DESCRIPTION_MAX_LENGTH + 1))).toBe("tooLong");
   });
 
   it.each(["", "   \n  ", undefined])("F5: %j is not a description", (description) => {
-    expect(validateDescription(description)).not.toBeNull();
+    expect(validateDescription(description)).toBe("required");
   });
 
   it("F5: whitespace around the description does not count towards the length", () => {
-    expect(validateDescription(`${"a".repeat(DESCRIPTION_MIN_LENGTH - 1)}   `)).not.toBeNull();
+    expect(validateDescription(`${"a".repeat(DESCRIPTION_MIN_LENGTH - 1)}   `)).toBe("tooShort");
   });
 });
 
@@ -265,6 +265,13 @@ describe("validatePostTags", () => {
   it("F5: accepts a name of exactly 32 characters and refuses one of 33", () => {
     expect(validatePostTags("a".repeat(MAX_TAG_NAME_LENGTH)).ok).toBe(true);
     expect(validatePostTags("a".repeat(MAX_TAG_NAME_LENGTH + 1))).toEqual({
+      ok: false,
+      code: "tooLong",
+    });
+  });
+
+  it("F5: refuses the tags when one name among several is too long", () => {
+    expect(validatePostTags(`sql, ${"a".repeat(MAX_TAG_NAME_LENGTH + 1)}`)).toEqual({
       ok: false,
       code: "tooLong",
     });
